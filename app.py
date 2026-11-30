@@ -5,6 +5,7 @@ import yfinance as yf
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
 import time
+import random
 
 # ---------------------------------------------------------
 # CONFIGURACIÓN DE PÁGINA ANCHA (TERMINAL STYLE)
@@ -27,7 +28,7 @@ st.markdown("""
 """, unsafe_allow_html=True)
 
 # ---------------------------------------------------------
-# 1. UNIVERSO MAESTRO COMPLETO Y ESCALA CUALITATIVA SNIPER
+# 1. UNIVERSO MAESTRO COMPLETO (CON MICROCAPS, BMV E IBKR)
 # ---------------------------------------------------------
 UNIVERSO = [
     # Hyperscalers & Big Tech
@@ -50,7 +51,7 @@ UNIVERSO = [
     {"ticker": "MSFT", "nombre": "Microsoft Corp.", "sector": "Hyperscalers & Big Tech", "arquetipo": "ESTANDAR", "sniper": "🟢🟢 Muy Verde"},
     {"ticker": "AAPL", "nombre": "Apple Inc.", "sector": "Hyperscalers & Big Tech", "arquetipo": "ESTANDAR", "sniper": "🟢🟢 Muy Verde"},
     {"ticker": "BABA", "nombre": "Alibaba Group", "sector": "Hyperscalers & Big Tech", "arquetipo": "ESTANDAR", "sniper": "🟢 Verde"},
-    
+
     # AI Compute, Semis & Hardware
     {"ticker": "AAOI", "nombre": "Applied Optoelectronics", "sector": "AI Compute & Semis", "arquetipo": "GROWTH_PRE_PROFIT", "sniper": "🔴🔴 Muy Rojo"},
     {"ticker": "ADI", "nombre": "Analog Devices", "sector": "AI Compute & Semis", "arquetipo": "ESTANDAR", "sniper": "🟡 Amarillo"},
@@ -61,12 +62,12 @@ UNIVERSO = [
     {"ticker": "ARM", "nombre": "ARM Holdings", "sector": "AI Compute & Semis", "arquetipo": "ESTANDAR", "sniper": "🟢🟢 Muy Verde"},
     {"ticker": "ASML", "nombre": "ASML Holding", "sector": "AI Compute & Semis", "arquetipo": "ESTANDAR", "sniper": "🟢 Verde"},
     {"ticker": "AXTI", "nombre": "AXT Inc.", "sector": "AI Compute & Semis", "arquetipo": "GROWTH_PRE_PROFIT", "sniper": "🔴🔴 Muy Rojo"},
+    {"ticker": "CDNS", "nombre": "Cadence Design Systems", "sector": "AI Compute & Semis", "arquetipo": "ESTANDAR", "sniper": "🟢 Verde"},
     {"ticker": "COHR", "nombre": "Coherent Corp.", "sector": "AI Compute & Semis", "arquetipo": "ESTANDAR", "sniper": "🟢 Verde"},
     {"ticker": "CRDO", "nombre": "Credo Technology", "sector": "AI Compute & Semis", "arquetipo": "ESTANDAR", "sniper": "🟢 Verde"},
     {"ticker": "GFS", "nombre": "GlobalFoundries", "sector": "AI Compute & Semis", "arquetipo": "ESTANDAR", "sniper": "🟡 Amarillo"},
     {"ticker": "INTC", "nombre": "Intel Corp.", "sector": "AI Compute & Semis", "arquetipo": "ESTANDAR", "sniper": "🔴 Rojo"},
     {"ticker": "KLAC", "nombre": "KLA Corp.", "sector": "AI Compute & Semis", "arquetipo": "ESTANDAR", "sniper": "🟢 Verde"},
-    {"ticker": "LAM", "nombre": "Lam Research Corp.", "sector": "AI Compute & Semis", "arquetipo": "ESTANDAR", "sniper": "🟢 Verde"},
     {"ticker": "LASR", "nombre": "nLIGHT Inc.", "sector": "AI Compute & Semis", "arquetipo": "GROWTH_PRE_PROFIT", "sniper": "🔴🔴 Muy Rojo"},
     {"ticker": "LITE", "nombre": "Lumentum Holdings", "sector": "AI Compute & Semis", "arquetipo": "ESTANDAR", "sniper": "🟢 Verde"},
     {"ticker": "LRCX", "nombre": "Lam Research", "sector": "AI Compute & Semis", "arquetipo": "ESTANDAR", "sniper": "🟢 Verde"},
@@ -75,7 +76,7 @@ UNIVERSO = [
     {"ticker": "MRVL", "nombre": "Marvell Technology", "sector": "AI Compute & Semis", "arquetipo": "ESTANDAR", "sniper": "🟢 Verde"},
     {"ticker": "MTSI", "nombre": "MACOM Technology Solutions", "sector": "AI Compute & Semis", "arquetipo": "ESTANDAR", "sniper": "🟢 Verde"},
     {"ticker": "NVTS", "nombre": "Navitas Semiconductor", "sector": "AI Compute & Semis", "arquetipo": "GROWTH_PRE_PROFIT", "sniper": "🔴🔴 Muy Rojo"},
-    {"ticker": "NXP", "nombre": "NXP Semiconductors", "sector": "AI Compute & Semis", "arquetipo": "ESTANDAR", "sniper": "🟡 Amarillo"},
+    {"ticker": "NXPI", "nombre": "NXP Semiconductors", "sector": "AI Compute & Semis", "arquetipo": "ESTANDAR", "sniper": "🟡 Amarillo"},
     {"ticker": "ONTO", "nombre": "Onto Innovation", "sector": "AI Compute & Semis", "arquetipo": "ESTANDAR", "sniper": "🟢 Verde"},
     {"ticker": "POET", "nombre": "POET Technologies", "sector": "AI Compute & Semis", "arquetipo": "GROWTH_PRE_PROFIT", "sniper": "🔴🔴 Muy Rojo"},
     {"ticker": "QCOM", "nombre": "Qualcomm Inc.", "sector": "AI Compute & Semis", "arquetipo": "ESTANDAR", "sniper": "🟢 Verde"},
@@ -89,7 +90,7 @@ UNIVERSO = [
     {"ticker": "TXN", "nombre": "Texas Instruments", "sector": "AI Compute & Semis", "arquetipo": "ESTANDAR", "sniper": "🟡 Amarillo"},
     {"ticker": "VIAV", "nombre": "Viavi Solutions", "sector": "AI Compute & Semis", "arquetipo": "ESTANDAR", "sniper": "🟡 Amarillo"},
     {"ticker": "VPG", "nombre": "Vishay Precision Group", "sector": "AI Compute & Semis", "arquetipo": "ESTANDAR", "sniper": "🟡 Amarillo"},
-    
+
     # SaaS, Ciberseguridad & AI Platforms
     {"ticker": "ACN", "nombre": "Accenture plc", "sector": "SaaS & Ciberseguridad", "arquetipo": "ESTANDAR", "sniper": "🟡 Amarillo"},
     {"ticker": "ADBE", "nombre": "Adobe Inc.", "sector": "SaaS & Ciberseguridad", "arquetipo": "ESTANDAR", "sniper": "🟢 Verde"},
@@ -97,6 +98,7 @@ UNIVERSO = [
     {"ticker": "ANET", "nombre": "Arista Networks", "sector": "SaaS & Ciberseguridad", "arquetipo": "ESTANDAR", "sniper": "🟢🟢 Muy Verde"},
     {"ticker": "CRM", "nombre": "Salesforce Inc.", "sector": "SaaS & Ciberseguridad", "arquetipo": "ESTANDAR", "sniper": "🟢 Verde"},
     {"ticker": "CSCO", "nombre": "Cisco Systems", "sector": "SaaS & Ciberseguridad", "arquetipo": "ESTANDAR", "sniper": "🟡 Amarillo"},
+    {"ticker": "CSU.TO", "nombre": "Constellation Software", "sector": "SaaS & Ciberseguridad", "arquetipo": "ESTANDAR", "sniper": "🟢 Verde"},
     {"ticker": "DDOG", "nombre": "Datadog Inc.", "sector": "SaaS & Ciberseguridad", "arquetipo": "ESTANDAR", "sniper": "🟢 Verde"},
     {"ticker": "DSY.PA", "nombre": "Dassault Systemes", "sector": "SaaS & Ciberseguridad", "arquetipo": "ESTANDAR", "sniper": "🟡 Amarillo"},
     {"ticker": "FDS", "nombre": "FactSet Research Systems", "sector": "SaaS & Ciberseguridad", "arquetipo": "ESTANDAR", "sniper": "🟡 Amarillo"},
@@ -104,7 +106,7 @@ UNIVERSO = [
     {"ticker": "FRSH", "nombre": "Freshworks Inc.", "sector": "SaaS & Ciberseguridad", "arquetipo": "ESTANDAR", "sniper": "🟡 Amarillo"},
     {"ticker": "FTNT", "nombre": "Fortinet Inc.", "sector": "SaaS & Ciberseguridad", "arquetipo": "ESTANDAR", "sniper": "🟢 Verde"},
     {"ticker": "IBM", "nombre": "International Business Machines", "sector": "SaaS & Ciberseguridad", "arquetipo": "ESTANDAR", "sniper": "🟡 Amarillo"},
-    {"ticker": "INFQ", "nombre": "Infinera Corp.", "sector": "SaaS & Ciberseguridad", "arquetipo": "ESTANDAR", "sniper": "🟡 Amarillo"},
+    {"ticker": "INTU", "nombre": "Intuit Inc.", "sector": "SaaS & Ciberseguridad", "arquetipo": "ESTANDAR", "sniper": "🟢 Verde"},
     {"ticker": "NOW", "nombre": "ServiceNow Inc.", "sector": "SaaS & Ciberseguridad", "arquetipo": "ESTANDAR", "sniper": "🟢 Verde"},
     {"ticker": "OKTA", "nombre": "Okta Inc.", "sector": "SaaS & Ciberseguridad", "arquetipo": "ESTANDAR", "sniper": "🟢 Verde"},
     {"ticker": "ORCL", "nombre": "Oracle Corp.", "sector": "SaaS & Ciberseguridad", "arquetipo": "ESTANDAR", "sniper": "🟢 Verde"},
@@ -121,11 +123,12 @@ UNIVERSO = [
     {"ticker": "TOST", "nombre": "Toast Inc.", "sector": "SaaS & Ciberseguridad", "arquetipo": "ESTANDAR", "sniper": "🟢 Verde"},
     {"ticker": "TTD", "nombre": "The Trade Desk", "sector": "SaaS & Ciberseguridad", "arquetipo": "ESTANDAR", "sniper": "🟢 Verde"},
     {"ticker": "UI", "nombre": "Ubiquiti Inc.", "sector": "SaaS & Ciberseguridad", "arquetipo": "ESTANDAR", "sniper": "🟡 Amarillo"},
+    {"ticker": "VRSN", "nombre": "VeriSign Inc.", "sector": "SaaS & Ciberseguridad", "arquetipo": "ESTANDAR", "sniper": "🟢 Verde"},
     {"ticker": "WDAY", "nombre": "Workday Inc.", "sector": "SaaS & Ciberseguridad", "arquetipo": "ESTANDAR", "sniper": "🟢 Verde"},
     {"ticker": "WKL.AS", "nombre": "Wolters Kluwer", "sector": "SaaS & Ciberseguridad", "arquetipo": "ESTANDAR", "sniper": "🟡 Amarillo"},
     {"ticker": "ZETA", "nombre": "Zeta Global Holdings", "sector": "SaaS & Ciberseguridad", "arquetipo": "ESTANDAR", "sniper": "🟡 Amarillo"},
     {"ticker": "ZS", "nombre": "Zscaler Inc.", "sector": "SaaS & Ciberseguridad", "arquetipo": "ESTANDAR", "sniper": "🟢 Verde"},
-    
+
     # Energía AI & Nuclear
     {"ticker": "APLD", "nombre": "Applied Digital Corp.", "sector": "Energía AI & Nuclear", "arquetipo": "GROWTH_PRE_PROFIT", "sniper": "🔴🔴 Muy Rojo"},
     {"ticker": "BE", "nombre": "Bloom Energy", "sector": "Energía AI & Nuclear", "arquetipo": "GROWTH_PRE_PROFIT", "sniper": "🔴🔴 Muy Rojo"},
@@ -149,7 +152,7 @@ UNIVERSO = [
     {"ticker": "SRE", "nombre": "Sempra", "sector": "Energía AI & Nuclear", "arquetipo": "ESTANDAR", "sniper": "🟡 Amarillo"},
     {"ticker": "STRL", "nombre": "Sterling Infrastructure", "sector": "Energía AI & Nuclear", "arquetipo": "ESTANDAR", "sniper": "🟢 Verde"},
     {"ticker": "UUUU", "nombre": "Energy Fuels Inc.", "sector": "Energía AI & Nuclear", "arquetipo": "GROWTH_PRE_PROFIT", "sniper": "🔴🔴 Muy Rojo"},
-    
+
     # Espacio, Robótica & Drones
     {"ticker": "ACHR", "nombre": "Archer Aviation", "sector": "Espacio & Robótica", "arquetipo": "GROWTH_PRE_PROFIT", "sniper": "🔴🔴 Muy Rojo"},
     {"ticker": "AEVA", "nombre": "Aeva Technologies", "sector": "Espacio & Robótica", "arquetipo": "GROWTH_PRE_PROFIT", "sniper": "🔴🔴 Muy Rojo"},
@@ -157,13 +160,11 @@ UNIVERSO = [
     {"ticker": "ASTS", "nombre": "AST SpaceMobile", "sector": "Espacio & Robótica", "arquetipo": "GROWTH_PRE_PROFIT", "sniper": "🔴🔴 Muy Rojo"},
     {"ticker": "AVAV", "nombre": "AeroVironment Inc.", "sector": "Espacio & Robótica", "arquetipo": "ESTANDAR", "sniper": "🟢 Verde"},
     {"ticker": "CGNX", "nombre": "Cognex Corp.", "sector": "Espacio & Robótica", "arquetipo": "ESTANDAR", "sniper": "🟡 Amarillo"},
-    {"ticker": "FARO", "nombre": "FARO Technologies", "sector": "Espacio & Robótica", "arquetipo": "ESTANDAR", "sniper": "🟡 Amarillo"},
     {"ticker": "GHM", "nombre": "Graham Corp.", "sector": "Espacio & Robótica", "arquetipo": "ESTANDAR", "sniper": "🟡 Amarillo"},
     {"ticker": "GILT", "nombre": "Gilat Satellite Networks", "sector": "Espacio & Robótica", "arquetipo": "ESTANDAR", "sniper": "🟡 Amarillo"},
     {"ticker": "IRDM", "nombre": "Iridium Communications", "sector": "Espacio & Robótica", "arquetipo": "ESTANDAR", "sniper": "🔴 Rojo"},
     {"ticker": "ISRG", "nombre": "Intuitive Surgical", "sector": "Espacio & Robótica", "arquetipo": "ESTANDAR", "sniper": "🟢 Verde"},
     {"ticker": "LAZR", "nombre": "Luminar Technologies", "sector": "Espacio & Robótica", "arquetipo": "GROWTH_PRE_PROFIT", "sniper": "🔴🔴 Muy Rojo"},
-    {"ticker": "LLAP", "nombre": "Terran Orbital", "sector": "Espacio & Robótica", "arquetipo": "GROWTH_PRE_PROFIT", "sniper": "🔴🔴 Muy Rojo"},
     {"ticker": "LUNR", "nombre": "Intuitive Machines", "sector": "Espacio & Robótica", "arquetipo": "GROWTH_PRE_PROFIT", "sniper": "🔴🔴 Muy Rojo"},
     {"ticker": "OII", "nombre": "Oceaneering International", "sector": "Espacio & Robótica", "arquetipo": "ESTANDAR", "sniper": "🟡 Amarillo"},
     {"ticker": "ONDS", "nombre": "Ondas Holdings", "sector": "Espacio & Robótica", "arquetipo": "GROWTH_PRE_PROFIT", "sniper": "🔴🔴 Muy Rojo"},
@@ -178,12 +179,12 @@ UNIVERSO = [
     {"ticker": "SYM", "nombre": "Symbotic Inc.", "sector": "Espacio & Robótica", "arquetipo": "GROWTH_PRE_PROFIT", "sniper": "🔴🔴 Muy Rojo"},
     {"ticker": "VSAT", "nombre": "Viasat Inc.", "sector": "Espacio & Robótica", "arquetipo": "ESTANDAR", "sniper": "🟡 Amarillo"},
     {"ticker": "ZBRA", "nombre": "Zebra Technologies", "sector": "Espacio & Robótica", "arquetipo": "ESTANDAR", "sniper": "🟡 Amarillo"},
-    
+
     # Computación Cuántica
     {"ticker": "IONQ", "nombre": "IonQ Inc.", "sector": "Computación Cuántica", "arquetipo": "GROWTH_PRE_PROFIT", "sniper": "🔴🔴 Muy Rojo"},
     {"ticker": "QBTS", "nombre": "D-Wave Quantum", "sector": "Computación Cuántica", "arquetipo": "GROWTH_PRE_PROFIT", "sniper": "🔴🔴 Muy Rojo"},
     {"ticker": "RGTI", "nombre": "Rigetti Computing", "sector": "Computación Cuántica", "arquetipo": "GROWTH_PRE_PROFIT", "sniper": "🔴🔴 Muy Rojo"},
-    
+
     # Salud, GLP-1 & Biomedicina
     {"ticker": "ABBV", "nombre": "AbbVie Inc.", "sector": "Salud & Biomedicina", "arquetipo": "ESTANDAR", "sniper": "🟡 Amarillo"},
     {"ticker": "AMGN", "nombre": "Amgen Inc.", "sector": "Salud & Biomedicina", "arquetipo": "ESTANDAR", "sniper": "🟡 Amarillo"},
@@ -191,7 +192,6 @@ UNIVERSO = [
     {"ticker": "BMNR", "nombre": "Biomea Fusion", "sector": "Salud & Biomedicina", "arquetipo": "GROWTH_PRE_PROFIT", "sniper": "🔴🔴 Muy Rojo"},
     {"ticker": "BSX", "nombre": "Boston Scientific", "sector": "Salud & Biomedicina", "arquetipo": "ESTANDAR", "sniper": "🟢 Verde"},
     {"ticker": "CORT", "nombre": "Corcept Therapeutics", "sector": "Salud & Biomedicina", "arquetipo": "ESTANDAR", "sniper": "🟡 Amarillo"},
-    {"ticker": "CRCL", "nombre": "Circle Pharma (Bio)", "sector": "Salud & Biomedicina", "arquetipo": "GROWTH_PRE_PROFIT", "sniper": "🔴🔴 Muy Rojo"},
     {"ticker": "CRSP", "nombre": "CRISPR Therapeutics", "sector": "Salud & Biomedicina", "arquetipo": "GROWTH_PRE_PROFIT", "sniper": "🔴🔴 Muy Rojo"},
     {"ticker": "DHR", "nombre": "Danaher Corp.", "sector": "Salud & Biomedicina", "arquetipo": "ESTANDAR", "sniper": "🟡 Amarillo"},
     {"ticker": "GRAL", "nombre": "Grail Inc.", "sector": "Salud & Biomedicina", "arquetipo": "GROWTH_PRE_PROFIT", "sniper": "🔴🔴 Muy Rojo"},
@@ -216,11 +216,9 @@ UNIVERSO = [
     {"ticker": "TWST", "nombre": "Twist Bioscience", "sector": "Salud & Biomedicina", "arquetipo": "GROWTH_PRE_PROFIT", "sniper": "🔴🔴 Muy Rojo"},
     {"ticker": "UNH", "nombre": "UnitedHealth Group", "sector": "Salud & Biomedicina", "arquetipo": "ESTANDAR", "sniper": "🟡 Amarillo"},
     {"ticker": "UTHR", "nombre": "United Therapeutics", "sector": "Salud & Biomedicina", "arquetipo": "ESTANDAR", "sniper": "🟢 Verde"},
-    {"ticker": "VIV", "nombre": "Vivani Medical", "sector": "Salud & Biomedicina", "arquetipo": "GROWTH_PRE_PROFIT", "sniper": "🔴🔴 Muy Rojo"},
     {"ticker": "VRTX", "nombre": "Vertex Pharmaceuticals", "sector": "Salud & Biomedicina", "arquetipo": "ESTANDAR", "sniper": "🟢 Verde"},
-    {"ticker": "WBA", "nombre": "Walgreens Boots Alliance", "sector": "Salud & Biomedicina", "arquetipo": "ESTANDAR", "sniper": "🔴 Rojo"},
     {"ticker": "ZTS", "nombre": "Zoetis Inc.", "sector": "Salud & Biomedicina", "arquetipo": "ESTANDAR", "sniper": "🟢 Verde"},
-    
+
     # Finanzas, Neobancos & FinTech
     {"ticker": "ADYEN.AS", "nombre": "Adyen N.V.", "sector": "Finanzas & FinTech", "arquetipo": "ESTANDAR", "sniper": "🟢 Verde"},
     {"ticker": "AX", "nombre": "Axos Financial", "sector": "Finanzas & FinTech", "arquetipo": "FINANCIALS", "sniper": "🟡 Amarillo"},
@@ -230,6 +228,7 @@ UNIVERSO = [
     {"ticker": "COIN", "nombre": "Coinbase Global", "sector": "Finanzas & FinTech", "arquetipo": "ESTANDAR", "sniper": "🟢 Verde"},
     {"ticker": "DLO", "nombre": "DLocal Limited", "sector": "Finanzas & FinTech", "arquetipo": "ESTANDAR", "sniper": "🟡 Amarillo"},
     {"ticker": "GS", "nombre": "Goldman Sachs Group", "sector": "Finanzas & FinTech", "arquetipo": "FINANCIALS", "sniper": "🟡 Amarillo"},
+    {"ticker": "ICE", "nombre": "Intercontinental Exchange", "sector": "Finanzas & FinTech", "arquetipo": "FINANCIALS", "sniper": "🟢 Verde"},
     {"ticker": "JPM", "nombre": "JPMorgan Chase", "sector": "Finanzas & FinTech", "arquetipo": "FINANCIALS", "sniper": "🟡 Amarillo"},
     {"ticker": "MA", "nombre": "Mastercard Inc.", "sector": "Finanzas & FinTech", "arquetipo": "ESTANDAR", "sniper": "🟢 Verde"},
     {"ticker": "MCO", "nombre": "Moody's Corp.", "sector": "Finanzas & FinTech", "arquetipo": "ESTANDAR", "sniper": "🟢 Verde"},
@@ -241,7 +240,7 @@ UNIVERSO = [
     {"ticker": "SOFI", "nombre": "SoFi Technologies", "sector": "Finanzas & FinTech", "arquetipo": "ESTANDAR", "sniper": "🟢 Verde"},
     {"ticker": "SPGI", "nombre": "S&P Global Inc.", "sector": "Finanzas & FinTech", "arquetipo": "ESTANDAR", "sniper": "🟢 Verde"},
     {"ticker": "V", "nombre": "Visa Inc.", "sector": "Finanzas & FinTech", "arquetipo": "ESTANDAR", "sniper": "🟢 Verde"},
-    
+
     # Consumo, Comercio & Lujo
     {"ticker": "ABNB", "nombre": "Airbnb Inc.", "sector": "Consumo & Lujo", "arquetipo": "ESTANDAR", "sniper": "🟡 Amarillo"},
     {"ticker": "BKNG", "nombre": "Booking Holdings", "sector": "Consumo & Lujo", "arquetipo": "ESTANDAR", "sniper": "🟢 Verde"},
@@ -252,6 +251,7 @@ UNIVERSO = [
     {"ticker": "DPZ", "nombre": "Domino's Pizza", "sector": "Consumo & Lujo", "arquetipo": "ESTANDAR", "sniper": "🟡 Amarillo"},
     {"ticker": "EXPE", "nombre": "Expedia Group", "sector": "Consumo & Lujo", "arquetipo": "ESTANDAR", "sniper": "🟡 Amarillo"},
     {"ticker": "FOX", "nombre": "Fox Corp.", "sector": "Consumo & Lujo", "arquetipo": "ESTANDAR", "sniper": "🟡 Amarillo"},
+    {"ticker": "GRMN", "nombre": "Garmin Ltd.", "sector": "Consumo & Lujo", "arquetipo": "ESTANDAR", "sniper": "🟢 Verde"},
     {"ticker": "HD", "nombre": "Home Depot", "sector": "Consumo & Lujo", "arquetipo": "ESTANDAR", "sniper": "🟡 Amarillo"},
     {"ticker": "LULU", "nombre": "Lululemon Athletica", "sector": "Consumo & Lujo", "arquetipo": "ESTANDAR", "sniper": "🔴 Rojo"},
     {"ticker": "MNST", "nombre": "Monster Beverage", "sector": "Consumo & Lujo", "arquetipo": "ESTANDAR", "sniper": "🟡 Amarillo"},
@@ -260,17 +260,16 @@ UNIVERSO = [
     {"ticker": "QSR", "nombre": "Restaurant Brands International", "sector": "Consumo & Lujo", "arquetipo": "ESTANDAR", "sniper": "🟡 Amarillo"},
     {"ticker": "RACE", "nombre": "Ferrari N.V.", "sector": "Consumo & Lujo", "arquetipo": "ESTANDAR", "sniper": "🟢 Verde"},
     {"ticker": "SE", "nombre": "Sea Limited", "sector": "Consumo & Lujo", "arquetipo": "ESTANDAR", "sniper": "🟢 Verde"},
-    {"ticker": "TGEN", "nombre": "Tecnoglass Inc.", "sector": "Consumo & Lujo", "arquetipo": "ESTANDAR", "sniper": "🟢 Verde"},
     {"ticker": "TGT", "nombre": "Target Corp.", "sector": "Consumo & Lujo", "arquetipo": "ESTANDAR", "sniper": "🟡 Amarillo"},
     {"ticker": "TSLA", "nombre": "Tesla Inc.", "sector": "Consumo & Lujo", "arquetipo": "ESTANDAR", "sniper": "🟢🟢 Muy Verde"},
     {"ticker": "UBER", "nombre": "Uber Technologies", "sector": "Consumo & Lujo", "arquetipo": "ESTANDAR", "sniper": "🟢 Verde"},
     {"ticker": "WMT", "nombre": "Walmart Inc.", "sector": "Consumo & Lujo", "arquetipo": "ESTANDAR", "sniper": "🟡 Amarillo"},
-    
+
     # Industria, Infraestructura & Defensa
     {"ticker": "AXON", "nombre": "Axon Enterprise", "sector": "Industria, Infraestructura & Defensa", "arquetipo": "ESTANDAR", "sniper": "🟢 Verde"},
     {"ticker": "BA", "nombre": "Boeing Co.", "sector": "Industria, Infraestructura & Defensa", "arquetipo": "ESTANDAR", "sniper": "🔴 Rojo"},
     {"ticker": "CAT", "nombre": "Caterpillar Inc.", "sector": "Industria, Infraestructura & Defensa", "arquetipo": "ESTANDAR", "sniper": "🟡 Amarillo"},
-    {"ticker": "CBRS", "nombre": "Cyber Security / Comm", "sector": "Industria, Infraestructura & Defensa", "arquetipo": "ESTANDAR", "sniper": "🟡 Amarillo"},
+    {"ticker": "CPRT", "nombre": "Copart Inc.", "sector": "Industria, Infraestructura & Defensa", "arquetipo": "ESTANDAR", "sniper": "🟢 Verde"},
     {"ticker": "CVX", "nombre": "Chevron Corp.", "sector": "Industria, Infraestructura & Defensa", "arquetipo": "ESTANDAR", "sniper": "🔴 Rojo"},
     {"ticker": "DE", "nombre": "Deere & Company", "sector": "Industria, Infraestructura & Defensa", "arquetipo": "ESTANDAR", "sniper": "🟡 Amarillo"},
     {"ticker": "EC", "nombre": "Ecopetrol S.A.", "sector": "Industria, Infraestructura & Defensa", "arquetipo": "ESTANDAR", "sniper": "🔴 Rojo"},
@@ -278,11 +277,12 @@ UNIVERSO = [
     {"ticker": "FCX", "nombre": "Freeport-McMoRan", "sector": "Industria, Infraestructura & Defensa", "arquetipo": "ESTANDAR", "sniper": "🔴 Rojo"},
     {"ticker": "FIX", "nombre": "Comfort Systems USA", "sector": "Industria, Infraestructura & Defensa", "arquetipo": "ESTANDAR", "sniper": "🟢 Verde"},
     {"ticker": "GD", "nombre": "General Dynamics", "sector": "Industria, Infraestructura & Defensa", "arquetipo": "ESTANDAR", "sniper": "🟡 Amarillo"},
-    {"ticker": "GE", "nombre": "General Electric", "sector": "Industria, Infraestructura & Defensa", "arquetipo": "ESTANDAR", "sniper": "🟢 Verde"},
-    {"ticker": "GENB", "nombre": "Generac Holdings", "sector": "Industria, Infraestructura & Defensa", "arquetipo": "ESTANDAR", "sniper": "🟡 Amarillo"},
+    {"ticker": "GE", "nombre": "GE Aerospace", "sector": "Industria, Infraestructura & Defensa", "arquetipo": "ESTANDAR", "sniper": "🟢 Verde"},
     {"ticker": "GLW", "nombre": "Corning Inc.", "sector": "Industria, Infraestructura & Defensa", "arquetipo": "ESTANDAR", "sniper": "🟢 Verde"},
+    {"ticker": "GNRC", "nombre": "Generac Holdings", "sector": "Industria, Infraestructura & Defensa", "arquetipo": "ESTANDAR", "sniper": "🟡 Amarillo"},
     {"ticker": "GOLD", "nombre": "Barrick Gold Corp.", "sector": "Industria, Infraestructura & Defensa", "arquetipo": "ESTANDAR", "sniper": "🔴 Rojo"},
     {"ticker": "HON", "nombre": "Honeywell International", "sector": "Industria, Infraestructura & Defensa", "arquetipo": "ESTANDAR", "sniper": "🟡 Amarillo"},
+    {"ticker": "HWM", "nombre": "Howmet Aerospace", "sector": "Industria, Infraestructura & Defensa", "arquetipo": "ESTANDAR", "sniper": "🟢 Verde"},
     {"ticker": "KTOS", "nombre": "Kratos Defense & Security", "sector": "Industria, Infraestructura & Defensa", "arquetipo": "ESTANDAR", "sniper": "🟢 Verde"},
     {"ticker": "LECO", "nombre": "Lincoln Electric", "sector": "Industria, Infraestructura & Defensa", "arquetipo": "ESTANDAR", "sniper": "🟡 Amarillo"},
     {"ticker": "LHX", "nombre": "L3Harris Technologies", "sector": "Industria, Infraestructura & Defensa", "arquetipo": "ESTANDAR", "sniper": "🟡 Amarillo"},
@@ -292,10 +292,9 @@ UNIVERSO = [
     {"ticker": "NOC", "nombre": "Northrop Grumman", "sector": "Industria, Infraestructura & Defensa", "arquetipo": "ESTANDAR", "sniper": "🟡 Amarillo"},
     {"ticker": "O", "nombre": "Realty Income Corp.", "sector": "Industria, Infraestructura & Defensa", "arquetipo": "ESTANDAR", "sniper": "🟡 Amarillo"},
     {"ticker": "OSS", "nombre": "One Stop Systems", "sector": "Industria, Infraestructura & Defensa", "arquetipo": "GROWTH_PRE_PROFIT", "sniper": "🔴🔴 Muy Rojo"},
-    {"ticker": "PENG", "nombre": "Pengrowth / Energy", "sector": "Industria, Infraestructura & Defensa", "arquetipo": "ESTANDAR", "sniper": "🟡 Amarillo"},
     {"ticker": "RTX", "nombre": "RTX Corp.", "sector": "Industria, Infraestructura & Defensa", "arquetipo": "ESTANDAR", "sniper": "🟡 Amarillo"},
-    {"ticker": "SALT", "nombre": "Cornerstone Building", "sector": "Industria, Infraestructura & Defensa", "arquetipo": "ESTANDAR", "sniper": "🟡 Amarillo"},
     {"ticker": "SCCO", "nombre": "Southern Copper Corp.", "sector": "Industria, Infraestructura & Defensa", "arquetipo": "ESTANDAR", "sniper": "🔴 Rojo"},
+    {"ticker": "TDG", "nombre": "TransDigm Group", "sector": "Industria, Infraestructura & Defensa", "arquetipo": "ESTANDAR", "sniper": "🟢 Verde"},
     {"ticker": "TDY", "nombre": "Teledyne Technologies", "sector": "Industria, Infraestructura & Defensa", "arquetipo": "ESTANDAR", "sniper": "🟡 Amarillo"},
     {"ticker": "TECK", "nombre": "Teck Resources", "sector": "Industria, Infraestructura & Defensa", "arquetipo": "ESTANDAR", "sniper": "🔴 Rojo"},
     {"ticker": "TMC", "nombre": "The Metals Company", "sector": "Industria, Infraestructura & Defensa", "arquetipo": "GROWTH_PRE_PROFIT", "sniper": "🔴🔴 Muy Rojo"},
@@ -306,103 +305,215 @@ UNIVERSO = [
     {"ticker": "USAR", "nombre": "USA Rare Earth", "sector": "Industria, Infraestructura & Defensa", "arquetipo": "GROWTH_PRE_PROFIT", "sniper": "🔴🔴 Muy Rojo"},
     {"ticker": "WM", "nombre": "Waste Management", "sector": "Industria, Infraestructura & Defensa", "arquetipo": "ESTANDAR", "sniper": "🟡 Amarillo"},
     {"ticker": "XOM", "nombre": "Exxon Mobil Corp.", "sector": "Industria, Infraestructura & Defensa", "arquetipo": "ESTANDAR", "sniper": "🔴 Rojo"},
-    
+
+    # NUEVO SECTOR: Microcaps & Small Caps (Filtro Validado)
+    {"ticker": "OPXS", "nombre": "Optex Systems", "sector": "Microcaps & Small Caps", "arquetipo": "ESTANDAR", "sniper": "🟢 Verde"},
+    {"ticker": "TPC", "nombre": "Tutor Perini", "sector": "Microcaps & Small Caps", "arquetipo": "ESTANDAR", "sniper": "🟢 Verde"},
+    {"ticker": "PPIH", "nombre": "Perma-Pipe International", "sector": "Microcaps & Small Caps", "arquetipo": "ESTANDAR", "sniper": "🟢 Verde"},
+    {"ticker": "ACFN", "nombre": "Acorn Energy", "sector": "Microcaps & Small Caps", "arquetipo": "ESTANDAR", "sniper": "🟢 Verde"},
+    {"ticker": "ASYS", "nombre": "Amtech Systems", "sector": "Microcaps & Small Caps", "arquetipo": "ESTANDAR", "sniper": "🟡 Amarillo"},
+    {"ticker": "SIF", "nombre": "SIFCO Industries", "sector": "Microcaps & Small Caps", "arquetipo": "ESTANDAR", "sniper": "🟡 Amarillo"},
+    {"ticker": "PNG.V", "nombre": "Kraken Robotics", "sector": "Microcaps & Small Caps", "arquetipo": "ESTANDAR", "sniper": "🟢 Verde"},
+    {"ticker": "BRM.V", "nombre": "Biorem Inc.", "sector": "Microcaps & Small Caps", "arquetipo": "ESTANDAR", "sniper": "🟡 Amarillo"},
+    {"ticker": "III", "nombre": "Information Services Group", "sector": "Microcaps & Small Caps", "arquetipo": "ESTANDAR", "sniper": "🟡 Amarillo"},
+    {"ticker": "PTRN", "nombre": "Pattern Group", "sector": "Microcaps & Small Caps", "arquetipo": "ESTANDAR", "sniper": "🟢 Verde"},
+    {"ticker": "SBC", "nombre": "SBC Medical Group", "sector": "Microcaps & Small Caps", "arquetipo": "ESTANDAR", "sniper": "🟡 Amarillo"},
+    {"ticker": "RELL", "nombre": "Richardson Electronics", "sector": "Microcaps & Small Caps", "arquetipo": "ESTANDAR", "sniper": "🟡 Amarillo"},
+    {"ticker": "QTRX", "nombre": "Quanterix Corp.", "sector": "Microcaps & Small Caps", "arquetipo": "GROWTH_PRE_PROFIT", "sniper": "🔴 Rojo"},
+    {"ticker": "MUEL", "nombre": "Paul Mueller Co.", "sector": "Microcaps & Small Caps", "arquetipo": "ESTANDAR", "sniper": "🟡 Amarillo"},
+    {"ticker": "LEAT", "nombre": "Leatt Corp.", "sector": "Microcaps & Small Caps", "arquetipo": "ESTANDAR", "sniper": "🟡 Amarillo"},
+    {"ticker": "HPS-A.TO", "nombre": "Hammond Power Solutions", "sector": "Microcaps & Small Caps", "arquetipo": "ESTANDAR", "sniper": "🟢 Verde"},
+    {"ticker": "TGEN", "nombre": "Tecogen Inc.", "sector": "Microcaps & Small Caps", "arquetipo": "GROWTH_PRE_PROFIT", "sniper": "🔴 Rojo"},
+
+    # NUEVO SECTOR: Bolsa Mexicana (BMV)
+    {"ticker": "VOLARA.MX", "nombre": "Volaris", "sector": "Bolsa Mexicana (BMV)", "arquetipo": "ESTANDAR", "sniper": "🟡 Amarillo"},
+    {"ticker": "PINFRA.MX", "nombre": "Pinfra", "sector": "Bolsa Mexicana (BMV)", "arquetipo": "ESTANDAR", "sniper": "🟢 Verde"},
+    {"ticker": "GRUMAB.MX", "nombre": "Gruma", "sector": "Bolsa Mexicana (BMV)", "arquetipo": "ESTANDAR", "sniper": "🟢 Verde"},
+    {"ticker": "LIVEPOLC-1.MX", "nombre": "El Puerto de Liverpool", "sector": "Bolsa Mexicana (BMV)", "arquetipo": "ESTANDAR", "sniper": "🟡 Amarillo"},
+    {"ticker": "ORBIA.MX", "nombre": "Orbia Advance Corp.", "sector": "Bolsa Mexicana (BMV)", "arquetipo": "ESTANDAR", "sniper": "🔴 Rojo"},
+    {"ticker": "GMEXICOB.MX", "nombre": "Grupo México", "sector": "Bolsa Mexicana (BMV)", "arquetipo": "ESTANDAR", "sniper": "🟢 Verde"},
+    {"ticker": "ASURB.MX", "nombre": "Grupo Aeroportuario del Sureste", "sector": "Bolsa Mexicana (BMV)", "arquetipo": "ESTANDAR", "sniper": "🟢 Verde"},
+    {"ticker": "GCC.MX", "nombre": "GCC (Grupo Cementos Chihuahua)", "sector": "Bolsa Mexicana (BMV)", "arquetipo": "ESTANDAR", "sniper": "🟢 Verde"},
+    {"ticker": "ALSEA.MX", "nombre": "Alsea", "sector": "Bolsa Mexicana (BMV)", "arquetipo": "ESTANDAR", "sniper": "🟡 Amarillo"},
+    {"ticker": "VESTA.MX", "nombre": "Corporación Inmobiliaria Vesta", "sector": "Bolsa Mexicana (BMV)", "arquetipo": "ESTANDAR", "sniper": "🟢 Verde"},
+    {"ticker": "GFNORTEO.MX", "nombre": "Grupo Financiero Banorte", "sector": "Bolsa Mexicana (BMV)", "arquetipo": "FINANCIALS", "sniper": "🟢 Verde"},
+    {"ticker": "GENTERA.MX", "nombre": "Gentera (Compartamos)", "sector": "Bolsa Mexicana (BMV)", "arquetipo": "FINANCIALS", "sniper": "🟢 Verde"},
+    {"ticker": "FEMSAUBD.MX", "nombre": "FEMSA", "sector": "Bolsa Mexicana (BMV)", "arquetipo": "ESTANDAR", "sniper": "🟢 Verde"},
+    {"ticker": "Q.MX", "nombre": "Quálitas Controladora", "sector": "Bolsa Mexicana (BMV)", "arquetipo": "FINANCIALS", "sniper": "🟢 Verde"},
+    {"ticker": "WALMEX.MX", "nombre": "Walmart de México", "sector": "Bolsa Mexicana (BMV)", "arquetipo": "ESTANDAR", "sniper": "🟡 Amarillo"},
+
+    # NUEVO SECTOR: Internacionales (IBKR)
+    {"ticker": "RHM.DE", "nombre": "Rheinmetall AG", "sector": "Internacionales (IBKR)", "arquetipo": "ESTANDAR", "sniper": "🟢🟢 Muy Verde"},
+    {"ticker": "RR.L", "nombre": "Rolls-Royce Holdings", "sector": "Internacionales (IBKR)", "arquetipo": "ESTANDAR", "sniper": "🟢 Verde"},
+    {"ticker": "SU.PA", "nombre": "Schneider Electric", "sector": "Internacionales (IBKR)", "arquetipo": "ESTANDAR", "sniper": "🟢 Verde"},
+    {"ticker": "6857.T", "nombre": "Advantest Corp.", "sector": "Internacionales (IBKR)", "arquetipo": "ESTANDAR", "sniper": "🟢 Verde"},
+    {"ticker": "MC.PA", "nombre": "LVMH Moët Hennessy", "sector": "Internacionales (IBKR)", "arquetipo": "ESTANDAR", "sniper": "🟡 Amarillo"},
+    {"ticker": "TOI.V", "nombre": "Topicus.com Inc.", "sector": "Internacionales (IBKR)", "arquetipo": "ESTANDAR", "sniper": "🟢 Verde"},
+    {"ticker": "VIST", "nombre": "Vista Energy", "sector": "Internacionales (IBKR)", "arquetipo": "ESTANDAR", "sniper": "🟢 Verde"},
+    {"ticker": "IBN", "nombre": "ICICI Bank", "sector": "Internacionales (IBKR)", "arquetipo": "FINANCIALS", "sniper": "🟢 Verde"},
+
     # Criptoactivos
     {"ticker": "BTC-USD", "nombre": "Bitcoin Spot", "sector": "Criptoactivos", "arquetipo": "CRYPTO_CYCLE", "sniper": "🟢🟢 Muy Verde"},
     {"ticker": "ETH-USD", "nombre": "Ethereum Spot", "sector": "Criptoactivos", "arquetipo": "CRYPTO_CYCLE", "sniper": "🟢🟢 Muy Verde"},
     {"ticker": "MARA", "nombre": "MARA Holdings (Marathon)", "sector": "Criptoactivos", "arquetipo": "CRYPTO_CYCLE", "sniper": "🔴🔴 Muy Rojo"},
     {"ticker": "RIOT", "nombre": "Riot Platforms", "sector": "Criptoactivos", "arquetipo": "CRYPTO_CYCLE", "sniper": "🔴🔴 Muy Rojo"},
-    
+
     # Commodities & Futuros
     {"ticker": "GLD", "nombre": "SPDR Gold Shares (Oro)", "sector": "Commodities & Futuros", "arquetipo": "COMMODITY_MACRO", "sniper": "🟡 Amarillo"},
     {"ticker": "USO", "nombre": "United States Oil Fund (Crudo)", "sector": "Commodities & Futuros", "arquetipo": "COMMODITY_MACRO", "sniper": "🔴 Rojo"}
 ]
 
 # ---------------------------------------------------------
-# 2. MOTOR DE EXTRACCIÓN Y CÁLCULO DE VOLATILIDAD (Z-SCORE)
+# 2. MOTOR DE EXTRACCIÓN ROBUSTO (BATCH PRECIOS + INFO CON REINTENTO)
 # ---------------------------------------------------------
-def procesar_ticker_individual(item):
+def obtener_info_segura(sym):
+    """Consulta .info con pausa aleatoria y reintento ante rate-limit de Yahoo."""
+    for intento in range(2):
+        try:
+            time.sleep(random.uniform(0.12, 0.28))
+            info = yf.Ticker(sym).info
+            if info and len(info) > 5:
+                return info
+        except Exception:
+            time.sleep(0.6 * (intento + 1))
+    return {}
+
+def procesar_ticker_con_hist(args):
+    item, hist = args
     sym = item["ticker"]
     arq = item["arquetipo"]
-    
-    try:
-        tk = yf.Ticker(sym)
-        time.sleep(0.05) # Pausa segura anti-baneos
-        hist = tk.history(period="1y")
-        
-        if hist.empty or len(hist) < 25:
-            return None
-            
-        info = tk.info or {}
-        precio_actual = float(hist["Close"].iloc[-1])
-        
-        # Variaciones Temporales
-        chg_dia = float(((hist["Close"].iloc[-1] - hist["Close"].iloc[-2]) / hist["Close"].iloc[-2]) * 100)
-        chg_semana = float(((hist["Close"].iloc[-1] - hist["Close"].iloc[-6]) / hist["Close"].iloc[-6]) * 100)
-        chg_mes = float(((hist["Close"].iloc[-1] - hist["Close"].iloc[-22]) / hist["Close"].iloc[-22]) * 100)
 
-        # Rango Anual
-        max_365 = float(hist["High"].max())
-        min_365 = float(hist["Low"].min())
+    try:
+        if hist is None or hist.empty or len(hist) < 25:
+            return None
+
+        close = hist["Close"].dropna()
+        high = hist["High"].dropna()
+        low = hist["Low"].dropna()
+        if len(close) < 25:
+            return None
+
+        precio_actual = float(close.iloc[-1])
+        chg_dia = float(((close.iloc[-1] - close.iloc[-2]) / close.iloc[-2]) * 100)
+        chg_semana = float(((close.iloc[-1] - close.iloc[-6]) / close.iloc[-6]) * 100)
+        chg_mes = float(((close.iloc[-1] - close.iloc[-22]) / close.iloc[-22]) * 100)
+
+        max_365 = float(high.max())
+        min_365 = float(low.min())
         dif_vs_max = ((precio_actual - max_365) / max_365) * 100
         dif_vs_min = ((precio_actual - min_365) / min_365) * 100
-        upside_b1 = max(0.0, ((max_365 - precio_actual) / precio_actual) * 100)
-        
-        # NUEVO: CÁLCULO DE VOLATILIDAD DINÁMICA (Z-SCORE 20 DÍAS)
-        sma_20 = float(hist["Close"].rolling(window=20).mean().iloc[-1])
-        std_20 = float(hist["Close"].rolling(window=20).std().iloc[-1])
+        upside_b1 = min(100.0, max(0.0, ((max_365 - precio_actual) / precio_actual) * 100))
+
+        sma_20 = float(close.rolling(window=20).mean().iloc[-1])
+        std_20 = float(close.rolling(window=20).std().iloc[-1])
         z_score_20d = ((precio_actual - sma_20) / std_20) if std_20 > 0 else 0.0
 
-        if arq in ["CRYPTO_CYCLE", "COMMODITY_MACRO"] or "USD" in sym:
+        if arq in ["CRYPTO_CYCLE", "COMMODITY_MACRO"] or "-USD" in sym:
             pe_actual, peg_ratio = np.nan, np.nan
-            margen_op, crec_ventas, crec_eps = 50.0, 50.0, 50.0 
+            margen_op, crec_ventas, crec_eps = np.nan, np.nan, np.nan
             target_price = max_365 * 1.05
+            upside_b2 = upside_b1
+            upside_b3 = 15.0
+            upside_b4 = 20.0
         else:
-            pe_actual = info.get("trailingPE", info.get("forwardPE", np.nan))
-            peg_ratio = info.get("pegRatio", np.nan)
+            info = obtener_info_segura(sym)
+            pe_actual = info.get("forwardPE") or info.get("trailingPE")
+            pe_actual = float(pe_actual) if pe_actual is not None and pe_actual > 0 else np.nan
+
             raw_margin = info.get("operatingMargins")
             margen_op = (float(raw_margin) * 100) if raw_margin is not None else np.nan
+
             raw_rev = info.get("revenueGrowth")
             crec_ventas = (float(raw_rev) * 100) if raw_rev is not None else np.nan
-            raw_eps = info.get("earningsGrowth")
-            crec_eps = (float(raw_eps) * 100) if raw_eps is not None else np.nan
-            target_price = info.get("targetMeanPrice") or (precio_actual * 1.10)
 
-        upside_b5 = ((target_price - precio_actual) / precio_actual) * 100
-        
-        if pd.notna(pe_actual) and pe_actual > 0:
-            pe_max_estimado = pe_actual * (1 + abs(dif_vs_max) / 100)
-            upside_b2 = max(0.0, ((pe_max_estimado - pe_actual) / pe_actual) * 100)
-        else:
-            upside_b2 = upside_b1
-        
-        upside_b3 = 16.25
-        upside_b4 = max(0.0, (crec_ventas + crec_eps) / 2) if pd.notna(crec_ventas) and pd.notna(crec_eps) else 0.0
-        
-        score_total = (upside_b4 * 0.30) + (upside_b5 * 0.25) + (upside_b3 * 0.20) + (upside_b2 * 0.15) + (upside_b1 * 0.10)
-        
+            raw_eps = info.get("earningsGrowth")
+            if raw_eps is None:
+                raw_eps = info.get("earningsQuarterlyGrowth")
+            crec_eps = (float(raw_eps) * 100) if raw_eps is not None else np.nan
+
+            # PEG: busca pegRatio -> trailingPegRatio -> cálculo manual si hay PE y crec_eps
+            peg_raw = info.get("pegRatio") or info.get("trailingPegRatio")
+            if peg_raw is not None and peg_raw > 0:
+                peg_ratio = float(peg_raw)
+            elif pd.notna(pe_actual) and pd.notna(crec_eps) and crec_eps > 5:
+                peg_ratio = pe_actual / crec_eps
+            else:
+                peg_ratio = np.nan
+
+            target_raw = info.get("targetMeanPrice")
+            target_price = float(target_raw) if target_raw is not None and target_raw > 0 else np.nan
+
+            # Sub-scores acotados y realistas
+            if pd.notna(pe_actual) and pe_actual > 0:
+                upside_b2 = min(100.0, max(0.0, abs(dif_vs_max)))
+            else:
+                upside_b2 = 0.0
+
+            upside_b3 = min(40.0, max(0.0, margen_op)) if pd.notna(margen_op) else 0.0
+
+            crecs = [x for x in [crec_ventas, crec_eps] if pd.notna(x)]
+            upside_b4 = min(100.0, max(0.0, float(np.mean(crecs)))) if crecs else 0.0
+
+        upside_b5 = min(100.0, ((target_price - precio_actual) / precio_actual) * 100) if pd.notna(target_price) else np.nan
+        b5_calc = max(0.0, upside_b5) if pd.notna(upside_b5) else 0.0
+
+        score_total = (upside_b4 * 0.30) + (b5_calc * 0.25) + (upside_b3 * 0.20) + (upside_b2 * 0.15) + (upside_b1 * 0.10)
+
         return {
-            "Ticker": sym, "Nombre": item["nombre"], "Sector": item["sector"],
+            "Ticker": sym,
+            "Nombre": item["nombre"],
+            "Sector": item["sector"],
             "Sniper_Score": item.get("sniper", "🟡 Amarillo"),
-            "Score_Total_%": round(score_total, 2), "Precio_Actual": round(precio_actual, 2),
-            "Chg_Dia_%": round(chg_dia, 2), "Chg_Semana_%": round(chg_semana, 2), "Chg_Mes_%": round(chg_mes, 2),
-            "Z_Score_20D": round(z_score_20d, 2), # NUEVA MÉTRICA
-            "Max_365D": round(max_365, 2), "Min_365D": round(min_365, 2),
-            "Dif_%_vs_Max": round(dif_vs_max, 2), "Dif_%_vs_Min": round(dif_vs_min, 2),
-            "Upside_B1_%": round(upside_b1, 2), "PE_Actual": round(pe_actual, 2) if pd.notna(pe_actual) else np.nan,
+            "Score_Total_%": round(score_total, 2),
+            "Precio_Actual": round(precio_actual, 2),
+            "Chg_Dia_%": round(chg_dia, 2),
+            "Chg_Semana_%": round(chg_semana, 2),
+            "Chg_Mes_%": round(chg_mes, 2),
+            "Z_Score_20D": round(z_score_20d, 2),
+            "Max_365D": round(max_365, 2),
+            "Min_365D": round(min_365, 2),
+            "Dif_%_vs_Max": round(dif_vs_max, 2),
+            "Dif_%_vs_Min": round(dif_vs_min, 2),
+            "Upside_B1_%": round(upside_b1, 2),
+            "PE_Actual": round(pe_actual, 2) if pd.notna(pe_actual) else np.nan,
             "PEG_Ratio": round(peg_ratio, 2) if pd.notna(peg_ratio) else np.nan,
-            "Upside_B2_%": round(upside_b2, 2), "Margen_Op_%": round(margen_op, 2) if pd.notna(margen_op) else np.nan, 
-            "Upside_B3_%": round(upside_b3, 2), "Crec_EPS_%": round(crec_eps, 2) if pd.notna(crec_eps) else np.nan, 
+            "Upside_B2_%": round(upside_b2, 2),
+            "Margen_Op_%": round(margen_op, 2) if pd.notna(margen_op) else np.nan,
+            "Upside_B3_%": round(upside_b3, 2),
+            "Crec_EPS_%": round(crec_eps, 2) if pd.notna(crec_eps) else np.nan,
             "Crec_Ventas_%": round(crec_ventas, 2) if pd.notna(crec_ventas) else np.nan,
-            "Upside_B4_%": round(upside_b4, 2), "Target_WallSt": round(target_price, 2), "Upside_B5_%": round(upside_b5, 2),
+            "Upside_B4_%": round(upside_b4, 2),
+            "Target_WallSt": round(target_price, 2) if pd.notna(target_price) else np.nan,
+            "Upside_B5_%": round(upside_b5, 2) if pd.notna(upside_b5) else np.nan,
         }
     except Exception:
         return None
 
-@st.cache_data(ttl=600)
+@st.cache_data(ttl=3600)
 def cargar_datos_universo():
-    with ThreadPoolExecutor(max_workers=5) as executor:
-        resultados = list(executor.map(procesar_ticker_individual, UNIVERSO))
+    # 1. Descarga masiva en bloque de precios históricos (rápido y sin rate-limit)
+    tickers = [item["ticker"] for item in UNIVERSO]
+    batch_data = yf.download(
+        tickers=tickers,
+        period="1y",
+        group_by="ticker",
+        threads=True,
+        progress=False
+    )
+
+    tareas = []
+    for item in UNIVERSO:
+        sym = item["ticker"]
+        try:
+            hist_sym = batch_data[sym].dropna(how="all") if sym in batch_data.columns.get_level_values(0) else None
+        except Exception:
+            hist_sym = None
+        tareas.append((item, hist_sym))
+
+    # 2. Descarga controlada de fundamentales (3 hilos para evitar bloqueo 429)
+    with ThreadPoolExecutor(max_workers=3) as executor:
+        resultados = list(executor.map(procesar_ticker_con_hist, tareas))
+
     filas = [r for r in resultados if r is not None]
     return pd.DataFrame(filas)
 
@@ -410,53 +521,69 @@ def cargar_datos_universo():
 # CABECERA PRINCIPAL
 # ---------------------------------------------------------
 st.title("🏛️ TABLERO MÁXIMO | SNIPER & COCKPIT TOTAL")
-st.caption("Detección Cuantitativa de Asimetrías, Clasificación Sniper de 5 Escalas & Monitor Intradía")
+st.caption("Detección Cuantitativa de Asimetrías, Clasificación Sniper, Microcaps, BMV & Internacionales IBKR")
 
-with st.spinner("Descargando activos, calculando volatilidad (Z-Scores) y computando métricas..."):
+with st.spinner("Descargando precios en bloque y fundamentales actualizados (caché 1 hora)..."):
     df_raw = cargar_datos_universo()
+
+# Configuración de columna fija para navegación cómoda en iPad
+COLUMN_CONFIG_IPAD = {
+    "Ticker": st.column_config.TextColumn("Ticker", pinned=True, width="small"),
+    "Score_Total_%": st.column_config.NumberColumn("Score %", format="%.2f%%"),
+    "Precio_Actual": st.column_config.NumberColumn("Precio", format="$%.2f"),
+    "Z_Score_20D": st.column_config.NumberColumn("Z-Score", format="%.2f"),
+    "PE_Actual": st.column_config.NumberColumn("P/E", format="%.1f"),
+    "PEG_Ratio": st.column_config.NumberColumn("PEG", format="%.2f"),
+    "Margen_Op_%": st.column_config.NumberColumn("Margen Op%", format="%.1f%%"),
+    "Target_WallSt": st.column_config.NumberColumn("Target WS", format="$%.2f"),
+    "Upside_B5_%": st.column_config.NumberColumn("Upside WS%", format="%.1f%%"),
+}
 
 # ---------------------------------------------------------
 # PESTAÑAS DEL DASHBOARD
 # ---------------------------------------------------------
 tab_triggers, tab1, tab2, tab3 = st.tabs([
     "🎯 SEÑALES DE COMPRA (TRIGGERS)",
-    "⚡ Mega-Grid Base", 
-    "🧮 Calculadora de Retorno", 
+    "⚡ Mega-Grid Base",
+    "🧮 Calculadora de Retorno",
     "📚 Metodología"
 ])
 
 # =========================================================
-# NUEVA PESTAÑA: TRIGGERS OPERATIVOS (OPCIÓN 1 & 2)
+# PESTAÑA TRIGGERS
 # =========================================================
 with tab_triggers:
     st.header("🚨 Filtro de Capitulación Dinámica (Z-Score)")
-    st.markdown("El motor cuantitativo aísla matemáticamente los activos de Grado Institucional (Verdes) que sufren hoy una anomalía de desviación estándar (**Z-Score < -1.5**). Estos son los candidatos obligatorios para *Short Swing*.")
-    
-    # Filtro automático duro
+    st.markdown("Activos de Grado Institucional (**Verdes**) con anomalía de desviación estándar (**Z-Score <= -1.5**).")
+
     df_triggers = df_raw[
-        (df_raw['Z_Score_20D'] <= -1.5) & 
-        (df_raw['Precio_Actual'] >= 15.0) & 
+        (df_raw['Z_Score_20D'] <= -1.5) &
+        (df_raw['Precio_Actual'] >= 5.0) &
         (df_raw['Sniper_Score'].str.contains('Verde', na=False))
-    ].copy()
-    
-    df_triggers = df_triggers.sort_values(by='Z_Score_20D', ascending=True)
+    ].copy().sort_values(by='Z_Score_20D', ascending=True)
 
     if df_triggers.empty:
-        st.success("✅ Mercado en Equilibrio: Ningún activo de grado institucional presenta hoy anomalías de pánico para ejecutar rebotes rápidos.")
+        st.success("✅ Mercado en Equilibrio: Ningún activo verde presenta hoy anomalías de pánico (Z <= -1.5).")
     else:
-        for index, row in df_triggers.iterrows():
+        for _, row in df_triggers.iterrows():
+            upside_txt = f"+{row['Upside_B5_%']:.2f}%" if pd.notna(row['Upside_B5_%']) else "N/D"
             st.markdown(f"""
             <div class="trigger-card">
-                <h3 style="margin-top:0;">{row['Ticker']} - {row['Nombre']}</h3>
-                <p style="font-size: 18px; margin-bottom: 5px;"><strong>Desviación Estándar (Z-Score):</strong> <span style="color: #FF5252;">{row['Z_Score_20D']:.2f} σ</span> (Anomalía Severa)</p>
-                <p style="margin-bottom: 5px;"><strong>Precio Actual:</strong> ${row['Precio_Actual']:.2f} | <strong>Caída Día:</strong> {row['Chg_Dia_%']:.2f}% | <strong>Caída Semana:</strong> {row['Chg_Semana_%']:.2f}%</p>
-                <p style="margin-bottom: 0px;"><strong>Calidad:</strong> {row['Sniper_Score']} | <strong>Upside Analistas:</strong> +{row['Upside_B5_%']:.2f}%</p>
+                <h3 style="margin-top:0;">{row['Ticker']} - {row['Nombre']} ({row['Sector']})</h3>
+                <p style="font-size: 18px; margin-bottom: 5px;"><strong>Z-Score:</strong> <span style="color: #FF5252;">{row['Z_Score_20D']:.2f} σ</span></p>
+                <p style="margin-bottom: 5px;"><strong>Precio:</strong> ${row['Precio_Actual']:.2f} | <strong>Día:</strong> {row['Chg_Dia_%']:.2f}% | <strong>Semana:</strong> {row['Chg_Semana_%']:.2f}%</p>
+                <p style="margin-bottom: 0px;"><strong>Calidad:</strong> {row['Sniper_Score']} | <strong>Upside Analistas:</strong> {upside_txt}</p>
             </div>
             """, unsafe_allow_html=True)
 
         st.subheader("Datos Crudos de Anomalías")
-        cols_trigger = ['Ticker', 'Sniper_Score', 'Z_Score_20D', 'Precio_Actual', 'Chg_Dia_%', 'Chg_Semana_%', 'Margen_Op_%', 'PEG_Ratio', 'Upside_B5_%']
-        st.dataframe(df_triggers[cols_trigger], use_container_width=True, hide_index=True)
+        cols_trigger = ['Ticker', 'Sector', 'Sniper_Score', 'Z_Score_20D', 'Precio_Actual', 'Chg_Dia_%', 'Chg_Semana_%', 'PE_Actual', 'PEG_Ratio', 'Margen_Op_%', 'Upside_B5_%']
+        st.dataframe(
+            df_triggers[cols_trigger],
+            use_container_width=True,
+            hide_index=True,
+            column_config=COLUMN_CONFIG_IPAD
+        )
 
 # =========================================================
 # PESTAÑA 1: MEGA-GRID BASE
@@ -491,7 +618,7 @@ with tab1:
     )
 
     columnas_ordenadas = [
-        "Ticker", "Nombre", "Sector", "Sniper_Score", "Score_Total_%", 
+        "Ticker", "Nombre", "Sector", "Sniper_Score", "Score_Total_%",
         "Precio_Actual", "Chg_Dia_%", "Chg_Semana_%", "Chg_Mes_%", "Z_Score_20D",
         "Dif_%_vs_Max", "Dif_%_vs_Min", "Upside_B1_%",
         "PE_Actual", "PEG_Ratio", "Upside_B2_%",
@@ -500,7 +627,13 @@ with tab1:
         "Target_WallSt", "Upside_B5_%"
     ]
 
-    st.dataframe(df_filtrado[columnas_ordenadas], use_container_width=True, height=750, hide_index=True)
+    st.dataframe(
+        df_filtrado[columnas_ordenadas],
+        use_container_width=True,
+        height=750,
+        hide_index=True,
+        column_config=COLUMN_CONFIG_IPAD
+    )
 
 # =========================================================
 # PESTAÑA 2: CALCULADORA DE RETORNO PROYECTADO
@@ -510,13 +643,13 @@ with tab2:
     col_calc1, col_calc2 = st.columns([1, 1])
 
     with col_calc1:
-        calc_ticker = st.selectbox("Ticker a Evaluar:", df_raw["Ticker"].unique(), index=0)
+        calc_ticker = st.selectbox("Ticker a Evaluar:", sorted(df_raw["Ticker"].unique()), index=0)
         datos_calc = df_raw[df_raw["Ticker"] == calc_ticker].iloc[0]
         p_actual = datos_calc["Precio_Actual"]
         score_pct = datos_calc["Score_Total_%"]
 
-        monto_invertir = st.number_input("Monto ($ USD):", min_value=10.0, max_value=10000000.0, value=1000.0, step=100.0)
-        st.info(f"**Empresa:** {datos_calc['Nombre']}\n\n**Rating Sniper:** {datos_calc['Sniper_Score']}\n\n**Precio:** `${p_actual:,.2f} USD`")
+        monto_invertir = st.number_input("Monto:", min_value=10.0, max_value=10000000.0, value=1000.0, step=100.0)
+        st.info(f"**Empresa:** {datos_calc['Nombre']}\n\n**Sector:** {datos_calc['Sector']}\n\n**Rating Sniper:** {datos_calc['Sniper_Score']}\n\n**Precio:** `${p_actual:,.2f}`")
 
     with col_calc2:
         precio_proyectado = p_actual * (1 + (score_pct / 100))
@@ -526,11 +659,11 @@ with tab2:
         st.markdown(f"""
         <div class="calc-card">
             <h4 style="color: #4CAF50; margin-top: 0;">🎯 Proyección Cuantitativa</h4>
-            <p style="font-size: 16px; margin-bottom: 5px;">• <b>Precio Actual:</b> ${p_actual:,.2f} USD</p>
-            <p style="font-size: 18px; margin-bottom: 5px;">• <b>Precio Estimado:</b> <span style="color: #64B5F6; font-weight: bold;">${precio_proyectado:,.2f} USD</span></p>
+            <p style="font-size: 16px; margin-bottom: 5px;">• <b>Precio Actual:</b> ${p_actual:,.2f}</p>
+            <p style="font-size: 18px; margin-bottom: 5px;">• <b>Precio Estimado:</b> <span style="color: #64B5F6; font-weight: bold;">${precio_proyectado:,.2f}</span></p>
             <hr style="border-color: #2B547E;">
-            <p style="font-size: 20px; margin-bottom: 5px;">💵 <b>Ganancia Estimada:</b> <span style="color: #4CAF50; font-weight: bold;">+${ganancia_usd:,.2f} USD (+{score_pct:.2f}%)</span></p>
-            <p style="font-size: 22px; margin-bottom: 0;">💼 <b>Capital Final:</b> <span style="color: #FFFFFF; font-weight: bold;">${capital_final:,.2f} USD</span></p>
+            <p style="font-size: 20px; margin-bottom: 5px;">💵 <b>Ganancia Estimada:</b> <span style="color: #4CAF50; font-weight: bold;">+${ganancia_usd:,.2f} (+{score_pct:.2f}%)</span></p>
+            <p style="font-size: 22px; margin-bottom: 0;">💼 <b>Capital Final:</b> <span style="color: #FFFFFF; font-weight: bold;">${capital_final:,.2f}</span></p>
         </div>
         """, unsafe_allow_html=True)
 
@@ -542,9 +675,9 @@ with tab3:
     st.markdown("""
     ### 🎯 Las 5 Escalas de Calidad para Capturar Rebotes (Sniper Trading)
     
-    * 🟢🟢 **Muy Verde (Élite Sniper):** Monopolios tecnológicos, hiperescaladores y hardware crítico con alta liquidez institucional y Beta $> 2.0$. Cuando caen un $-5\%$ por ruido o pánico general, las mesas de dinero institucionales absorben las ventas de inmediato provocando un rebote del $+4\%$ al $+6\%$ en 2 a 5 sesiones.
-    * 🟢 **Verde (Bueno para Rebotes):** Negocios de alta calidad con márgenes sólidos y beneficios consistentes. Rebotan de forma fiable aunque con menor violencia que los líderes.
-    * 🟡 **Amarillo (Neutral / Lento):** Compañías defensivas, financieras tradicionales o industriales pesadas. Si caen un $-5\%$, tardan semanas en recuperar el precio debido a su baja Beta ($\beta < 1.0$).
-    * 🔴 **Rojo (Riesgo Estructural):** Empresas con problemas operativos, alta deuda, materias primas expuestas a ciclos macro o litigios. Si caen un $-5\%$, la probabilidad de que sigan cayendo es alta.
-    * 🔴🔴 **Muy Rojo (Trampa de Caída / Extremo Riesgo):** Compañías sin beneficios (*pre-profit*), biotecnología en fase clínica, mineras junior o micro-caps. Una caída del $-5\%$ con frecuencia se convierte en una liquidación de $-20\%$ a $-40\%$.
+- 🟢🟢 **Muy Verde (Élite Sniper):** Monopolios tecnológicos, hiperescaladores y hardware crítico con alta liquidez institucional y Beta > 2.0.
+- 🟢 **Verde (Bueno para Rebotes):** Negocios de alta calidad con márgenes sólidos y beneficios consistentes.
+- 🟡 **Amarillo (Neutral / Lento):** Compañías defensivas, financieras tradicionales o industriales pesadas.
+- 🔴 **Rojo (Riesgo Estructural):** Empresas con problemas operativos, alta deuda, materias primas cíclicas o litigios.
+- 🔴🔴 **Muy Rojo (Trampa de Caída / Extremo Riesgo):** Compañías sin beneficios (*pre-profit*), biotecnología en fase clínica o micro-caps especulativas.
     """)
