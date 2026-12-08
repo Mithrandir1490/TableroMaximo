@@ -529,4 +529,339 @@ UNIVERSO_RAW = [
     {"ticker": "GENTERA.MX", "nombre": "Gentera (Compartamos)", "sector": "Bolsa Mexicana (BMV)", "arquetipo": "FINANCIALS", "sniper": "🟢 Verde"},
     {"ticker": "FEMSAUBD.MX", "nombre": "FEMSA", "sector": "Bolsa Mexicana (BMV)", "arquetipo": "ESTANDAR", "sniper": "🟢 Verde"},
     {"ticker": "Q.MX", "nombre": "Quálitas Controladora", "sector": "Bolsa Mexicana (BMV)", "arquetipo": "FINANCIALS", "sniper": "🟢 Verde"},
-    {"ticker": "WALMEX.MX
+    {"ticker": "WALMEX.MX", "nombre": "Walmart de México", "sector": "Bolsa Mexicana (BMV)", "arquetipo": "ESTANDAR", "sniper": "🟡 Amarillo"},
+
+    # Internacionales (IBKR)
+    {"ticker": "RHM.DE", "nombre": "Rheinmetall AG", "sector": "Internacionales (IBKR)", "arquetipo": "ESTANDAR", "sniper": "🟢🟢 Muy Verde"},
+    {"ticker": "RR.L", "nombre": "Rolls-Royce Holdings", "sector": "Internacionales (IBKR)", "arquetipo": "ESTANDAR", "sniper": "🟢 Verde"},
+    {"ticker": "SU.PA", "nombre": "Schneider Electric", "sector": "Internacionales (IBKR)", "arquetipo": "ESTANDAR", "sniper": "🟢 Verde"},
+    {"ticker": "6857.T", "nombre": "Advantest Corp.", "sector": "Internacionales (IBKR)", "arquetipo": "ESTANDAR", "sniper": "🟢 Verde"},
+    {"ticker": "MC.PA", "nombre": "LVMH Moët Hennessy", "sector": "Internacionales (IBKR)", "arquetipo": "ESTANDAR", "sniper": "🟡 Amarillo"},
+    {"ticker": "TOI.V", "nombre": "Topicus.com Inc.", "sector": "Internacionales (IBKR)", "arquetipo": "ESTANDAR", "sniper": "🟢 Verde"},
+    {"ticker": "VIST", "nombre": "Vista Energy", "sector": "Internacionales (IBKR)", "arquetipo": "ESTANDAR", "sniper": "🟢 Verde"},
+    {"ticker": "IBN", "nombre": "ICICI Bank", "sector": "Internacionales (IBKR)", "arquetipo": "FINANCIALS", "sniper": "🟢 Verde"},
+
+    # Criptoactivos
+    {"ticker": "BTC-USD", "nombre": "Bitcoin Spot", "sector": "Criptoactivos", "arquetipo": "CRYPTO_CYCLE", "sniper": "🟢🟢 Muy Verde"},
+    {"ticker": "ETH-USD", "nombre": "Ethereum Spot", "sector": "Criptoactivos", "arquetipo": "CRYPTO_CYCLE", "sniper": "🟢🟢 Muy Verde"},
+    {"ticker": "SOL-USD", "nombre": "Solana Spot", "sector": "Criptoactivos", "arquetipo": "CRYPTO_CYCLE", "sniper": "🟢 Verde"},
+    {"ticker": "MSTR", "nombre": "Strategy (MicroStrategy)", "sector": "Criptoactivos", "arquetipo": "CRYPTO_CYCLE", "sniper": "🔴 Rojo"},
+    {"ticker": "MARA", "nombre": "MARA Holdings (Marathon)", "sector": "Criptoactivos", "arquetipo": "CRYPTO_CYCLE", "sniper": "🔴🔴 Muy Rojo"},
+    {"ticker": "RIOT", "nombre": "Riot Platforms", "sector": "Criptoactivos", "arquetipo": "CRYPTO_CYCLE", "sniper": "🔴🔴 Muy Rojo"},
+
+    # Commodities & Futuros
+    {"ticker": "GLD", "nombre": "SPDR Gold Shares (Oro)", "sector": "Commodities & Futuros", "arquetipo": "COMMODITY_MACRO", "sniper": "🟡 Amarillo"},
+    {"ticker": "USO", "nombre": "United States Oil Fund (Crudo)", "sector": "Commodities & Futuros", "arquetipo": "COMMODITY_MACRO", "sniper": "🔴 Rojo"},
+    {"ticker": "NEM", "nombre": "Newmont Corp.", "sector": "Commodities & Futuros", "arquetipo": "COMMODITY_MACRO", "sniper": "🟡 Amarillo"},
+    {"ticker": "AEM", "nombre": "Agnico Eagle Mines", "sector": "Commodities & Futuros", "arquetipo": "COMMODITY_MACRO", "sniper": "🟢 Verde"},
+    {"ticker": "FNV", "nombre": "Franco-Nevada Corp.", "sector": "Commodities & Futuros", "arquetipo": "COMMODITY_MACRO", "sniper": "🟢 Verde"},
+    {"ticker": "WPM", "nombre": "Wheaton Precious Metals", "sector": "Commodities & Futuros", "arquetipo": "COMMODITY_MACRO", "sniper": "🟢 Verde"},
+]
+
+_vistos = set()
+UNIVERSO = []
+for _item in UNIVERSO_RAW:
+    if _item["ticker"] not in _vistos:
+        _vistos.add(_item["ticker"])
+        UNIVERSO.append(_item)
+
+# ---------------------------------------------------------
+# 2. MOTOR DE EXTRACCIÓN ROBUSTO (BATCH PRECIOS + INFO CON REINTENTO)
+# ---------------------------------------------------------
+def obtener_info_segura(sym):
+    for intento in range(2):
+        try:
+            time.sleep(random.uniform(0.12, 0.28))
+            info = yf.Ticker(sym).info
+            if info and len(info) > 5:
+                return info
+        except Exception:
+            time.sleep(0.6 * (intento + 1))
+    return {}
+
+def procesar_ticker_con_hist(args):
+    item, hist = args
+    sym = item["ticker"]
+    arq = item["arquetipo"]
+
+    try:
+        if hist is None or hist.empty or len(hist) < 25:
+            return None
+
+        close = hist["Close"].dropna()
+        high = hist["High"].dropna()
+        low = hist["Low"].dropna()
+        if len(close) < 25:
+            return None
+
+        precio_actual = float(close.iloc[-1])
+        chg_dia = float(((close.iloc[-1] - close.iloc[-2]) / close.iloc[-2]) * 100)
+        chg_semana = float(((close.iloc[-1] - close.iloc[-6]) / close.iloc[-6]) * 100)
+        chg_mes = float(((close.iloc[-1] - close.iloc[-22]) / close.iloc[-22]) * 100)
+
+        max_365 = float(high.max())
+        min_365 = float(low.min())
+        dif_vs_max = ((precio_actual - max_365) / max_365) * 100
+        dif_vs_min = ((precio_actual - min_365) / min_365) * 100
+        upside_b1 = min(100.0, max(0.0, ((max_365 - precio_actual) / precio_actual) * 100))
+
+        sma_20 = float(close.rolling(window=20).mean().iloc[-1])
+        std_20 = float(close.rolling(window=20).std().iloc[-1])
+        z_score_20d = ((precio_actual - sma_20) / std_20) if std_20 > 0 else 0.0
+
+        if arq in ["CRYPTO_CYCLE", "COMMODITY_MACRO"] or "-USD" in sym:
+            pe_actual, peg_ratio = np.nan, np.nan
+            margen_op, crec_ventas, crec_eps = np.nan, np.nan, np.nan
+            target_price = max_365 * 1.05
+            upside_b2 = upside_b1
+            upside_b3 = 15.0
+            upside_b4 = 20.0
+        else:
+            info = obtener_info_segura(sym)
+            pe_actual = info.get("forwardPE") or info.get("trailingPE")
+            pe_actual = float(pe_actual) if pe_actual is not None and pe_actual > 0 else np.nan
+
+            raw_margin = info.get("operatingMargins")
+            margen_op = (float(raw_margin) * 100) if raw_margin is not None else np.nan
+
+            raw_rev = info.get("revenueGrowth")
+            crec_ventas = (float(raw_rev) * 100) if raw_rev is not None else np.nan
+
+            raw_eps = info.get("earningsGrowth")
+            if raw_eps is None:
+                raw_eps = info.get("earningsQuarterlyGrowth")
+            crec_eps = (float(raw_eps) * 100) if raw_eps is not None else np.nan
+
+            peg_raw = info.get("pegRatio") or info.get("trailingPegRatio")
+            if peg_raw is not None and peg_raw > 0:
+                peg_ratio = float(peg_raw)
+            elif pd.notna(pe_actual) and pd.notna(crec_eps) and crec_eps > 5:
+                peg_ratio = pe_actual / crec_eps
+            else:
+                peg_ratio = np.nan
+
+            target_raw = info.get("targetMeanPrice")
+            target_price = float(target_raw) if target_raw is not None and target_raw > 0 else np.nan
+
+            if pd.notna(pe_actual) and pe_actual > 0:
+                upside_b2 = min(100.0, max(0.0, abs(dif_vs_max)))
+            else:
+                upside_b2 = 0.0
+
+            upside_b3 = min(40.0, max(0.0, margen_op)) if pd.notna(margen_op) else 0.0
+
+            crecs = [x for x in [crec_ventas, crec_eps] if pd.notna(x)]
+            upside_b4 = min(100.0, max(0.0, float(np.mean(crecs)))) if crecs else 0.0
+
+        upside_b5 = min(100.0, ((target_price - precio_actual) / precio_actual) * 100) if pd.notna(target_price) else np.nan
+        b5_calc = max(0.0, upside_b5) if pd.notna(upside_b5) else 0.0
+
+        score_total = (upside_b4 * 0.30) + (b5_calc * 0.25) + (upside_b3 * 0.20) + (upside_b2 * 0.15) + (upside_b1 * 0.10)
+
+        return {
+            "Ticker": sym,
+            "Nombre": item["nombre"],
+            "Sector": item["sector"],
+            "Sniper_Score": item.get("sniper", "🟡 Amarillo"),
+            "Score_Total_%": round(score_total, 2),
+            "Precio_Actual": round(precio_actual, 2),
+            "Chg_Dia_%": round(chg_dia, 2),
+            "Chg_Semana_%": round(chg_semana, 2),
+            "Chg_Mes_%": round(chg_mes, 2),
+            "Z_Score_20D": round(z_score_20d, 2),
+            "Max_365D": round(max_365, 2),
+            "Min_365D": round(min_365, 2),
+            "Dif_%_vs_Max": round(dif_vs_max, 2),
+            "Dif_%_vs_Min": round(dif_vs_min, 2),
+            "Upside_B1_%": round(upside_b1, 2),
+            "PE_Actual": round(pe_actual, 2) if pd.notna(pe_actual) else np.nan,
+            "PEG_Ratio": round(peg_ratio, 2) if pd.notna(peg_ratio) else np.nan,
+            "Upside_B2_%": round(upside_b2, 2),
+            "Margen_Op_%": round(margen_op, 2) if pd.notna(margen_op) else np.nan,
+            "Upside_B3_%": round(upside_b3, 2),
+            "Crec_EPS_%": round(crec_eps, 2) if pd.notna(crec_eps) else np.nan,
+            "Crec_Ventas_%": round(crec_ventas, 2) if pd.notna(crec_ventas) else np.nan,
+            "Upside_B4_%": round(upside_b4, 2),
+            "Target_WallSt": round(target_price, 2) if pd.notna(target_price) else np.nan,
+            "Upside_B5_%": round(upside_b5, 2) if pd.notna(upside_b5) else np.nan,
+        }
+    except Exception:
+        return None
+
+@st.cache_data(ttl=3600)
+def cargar_datos_universo():
+    tickers = [item["ticker"] for item in UNIVERSO]
+    batch_data = yf.download(
+        tickers=tickers,
+        period="1y",
+        group_by="ticker",
+        threads=True,
+        progress=False
+    )
+
+    tareas = []
+    for item in UNIVERSO:
+        sym = item["ticker"]
+        try:
+            hist_sym = batch_data[sym].dropna(how="all") if sym in batch_data.columns.get_level_values(0) else None
+        except Exception:
+            hist_sym = None
+        tareas.append((item, hist_sym))
+
+    with ThreadPoolExecutor(max_workers=3) as executor:
+        resultados = list(executor.map(procesar_ticker_con_hist, tareas))
+
+    filas = [r for r in resultados if r is not None]
+    return pd.DataFrame(filas)
+
+# ---------------------------------------------------------
+# CABECERA PRINCIPAL
+# ---------------------------------------------------------
+st.title("🏛️ TABLERO MÁXIMO | SNIPER & COCKPIT TOTAL")
+st.caption(f"Universo activo: {len(UNIVERSO)} instrumentos | Detección Cuantitativa, Sniper, Microcaps, BMV & Internacionales IBKR")
+
+with st.spinner("Descargando precios en bloque y fundamentales actualizados (caché 1 hora)..."):
+    df_raw = cargar_datos_universo()
+
+COLUMN_CONFIG_IPAD = {
+    "Ticker": st.column_config.TextColumn("Ticker", pinned=True, width="small"),
+    "Score_Total_%": st.column_config.NumberColumn("Score %", format="%.2f%%"),
+    "Precio_Actual": st.column_config.NumberColumn("Precio", format="$%.2f"),
+    "Z_Score_20D": st.column_config.NumberColumn("Z-Score", format="%.2f"),
+    "PE_Actual": st.column_config.NumberColumn("P/E", format="%.1f"),
+    "PEG_Ratio": st.column_config.NumberColumn("PEG", format="%.2f"),
+    "Margen_Op_%": st.column_config.NumberColumn("Margen Op%", format="%.1f%%"),
+    "Target_WallSt": st.column_config.NumberColumn("Target WS", format="$%.2f"),
+    "Upside_B5_%": st.column_config.NumberColumn("Upside WS%", format="%.1f%%"),
+}
+
+# ---------------------------------------------------------
+# PESTAÑAS DEL DASHBOARD
+# ---------------------------------------------------------
+tab_triggers, tab1, tab2, tab3 = st.tabs([
+    "🎯 SEÑALES DE COMPRA (TRIGGERS)",
+    "⚡ Mega-Grid Base",
+    "🧮 Calculadora de Retorno",
+    "📚 Metodología"
+])
+
+with tab_triggers:
+    st.header("🚨 Filtro de Capitulación Dinámica (Z-Score)")
+    st.markdown("Activos de Grado Institucional (**Verdes**) con anomalía de desviación estándar (**Z-Score <= -1.5**).")
+
+    df_triggers = df_raw[
+        (df_raw['Z_Score_20D'] <= -1.5) &
+        (df_raw['Precio_Actual'] >= 5.0) &
+        (df_raw['Sniper_Score'].str.contains('Verde', na=False))
+    ].copy().sort_values(by='Z_Score_20D', ascending=True)
+
+    if df_triggers.empty:
+        st.success("✅ Mercado en Equilibrio: Ningún activo verde presenta hoy anomalías de pánico (Z <= -1.5).")
+    else:
+        for _, row in df_triggers.iterrows():
+            upside_txt = f"+{row['Upside_B5_%']:.2f}%" if pd.notna(row['Upside_B5_%']) else "N/D"
+            st.markdown(f"""
+            <div class="trigger-card">
+                <h3 style="margin-top:0;">{row['Ticker']} - {row['Nombre']} ({row['Sector']})</h3>
+                <p style="font-size: 18px; margin-bottom: 5px;"><strong>Z-Score:</strong> <span style="color: #FF5252;">{row['Z_Score_20D']:.2f} σ</span></p>
+                <p style="margin-bottom: 5px;"><strong>Precio:</strong> ${row['Precio_Actual']:.2f} | <strong>Día:</strong> {row['Chg_Dia_%']:.2f}% | <strong>Semana:</strong> {row['Chg_Semana_%']:.2f}%</p>
+                <p style="margin-bottom: 0px;"><strong>Calidad:</strong> {row['Sniper_Score']} | <strong>Upside Analistas:</strong> {upside_txt}</p>
+            </div>
+            """, unsafe_allow_html=True)
+
+        st.subheader("Datos Crudos de Anomalías")
+        cols_trigger = ['Ticker', 'Sector', 'Sniper_Score', 'Z_Score_20D', 'Precio_Actual', 'Chg_Dia_%', 'Chg_Semana_%', 'PE_Actual', 'PEG_Ratio', 'Margen_Op_%', 'Upside_B5_%']
+        st.dataframe(
+            df_triggers[cols_trigger],
+            use_container_width=True,
+            hide_index=True,
+            column_config=COLUMN_CONFIG_IPAD
+        )
+
+with tab1:
+    st.sidebar.header("🕹️ Filtros del Tablero")
+    sectores_disponibles = ["Todos"] + sorted(list(df_raw["Sector"].unique()))
+    sector_sel = st.sidebar.selectbox("Filtrar por Sector:", sectores_disponibles)
+    escalas_sniper = ["Todas", "🟢🟢 Muy Verde", "🟢 Verde", "🟡 Amarillo", "🔴 Rojo", "🔴🔴 Muy Rojo"]
+    sniper_sel = st.sidebar.selectbox("Filtrar Calificación Sniper:", escalas_sniper)
+    score_min = st.sidebar.slider("Score Upside Mínimo (%):", min_value=0.0, max_value=60.0, value=0.0, step=1.0)
+    busqueda_ticker = st.sidebar.text_input("Buscar Ticker:", "").upper().strip()
+
+    if st.sidebar.button("🔄 Actualizar Cotizaciones"):
+        st.cache_data.clear()
+        st.rerun()
+
+    df_filtrado = df_raw.copy()
+    if sector_sel != "Todos": df_filtrado = df_filtrado[df_filtrado["Sector"] == sector_sel]
+    if sniper_sel != "Todas": df_filtrado = df_filtrado[df_filtrado["Sniper_Score"] == sniper_sel]
+    if score_min > 0: df_filtrado = df_filtrado[df_filtrado["Score_Total_%"] >= score_min]
+    if busqueda_ticker: df_filtrado = df_filtrado[df_filtrado["Ticker"].str.contains(busqueda_ticker)]
+
+    df_filtrado = df_filtrado.sort_values(by="Score_Total_%", ascending=False).reset_index(drop=True)
+
+    st.download_button(
+        label="📥 Descargar Tablero Completo en CSV",
+        data=df_filtrado.to_csv(index=False).encode('utf-8'),
+        file_name=f"{datetime.today().strftime('%Y-%m-%dT%H-%M')}_export.csv",
+        mime="text/csv",
+        use_container_width=True
+    )
+
+    columnas_ordenadas = [
+        "Ticker", "Nombre", "Sector", "Sniper_Score", "Score_Total_%",
+        "Precio_Actual", "Chg_Dia_%", "Chg_Semana_%", "Chg_Mes_%", "Z_Score_20D",
+        "Dif_%_vs_Max", "Dif_%_vs_Min", "Upside_B1_%",
+        "PE_Actual", "PEG_Ratio", "Upside_B2_%",
+        "Margen_Op_%", "Upside_B3_%",
+        "Crec_EPS_%", "Crec_Ventas_%", "Upside_B4_%",
+        "Target_WallSt", "Upside_B5_%"
+    ]
+
+    st.dataframe(
+        df_filtrado[columnas_ordenadas],
+        use_container_width=True,
+        height=750,
+        hide_index=True,
+        column_config=COLUMN_CONFIG_IPAD
+    )
+
+with tab2:
+    st.subheader("🧮 Calculadora de Retorno Proyectado")
+    col_calc1, col_calc2 = st.columns([1, 1])
+
+    with col_calc1:
+        calc_ticker = st.selectbox("Ticker a Evaluar:", sorted(df_raw["Ticker"].unique()), index=0)
+        datos_calc = df_raw[df_raw["Ticker"] == calc_ticker].iloc[0]
+        p_actual = datos_calc["Precio_Actual"]
+        score_pct = datos_calc["Score_Total_%"]
+
+        monto_invertir = st.number_input("Monto:", min_value=10.0, max_value=10000000.0, value=1000.0, step=100.0)
+        st.info(f"**Empresa:** {datos_calc['Nombre']}\n\n**Sector:** {datos_calc['Sector']}\n\n**Rating Sniper:** {datos_calc['Sniper_Score']}\n\n**Precio:** `${p_actual:,.2f}`")
+
+    with col_calc2:
+        precio_proyectado = p_actual * (1 + (score_pct / 100))
+        ganancia_usd = monto_invertir * (score_pct / 100)
+        capital_final = monto_invertir + ganancia_usd
+
+        st.markdown(f"""
+        <div class="calc-card">
+            <h4 style="color: #4CAF50; margin-top: 0;">🎯 Proyección Cuantitativa</h4>
+            <p style="font-size: 16px; margin-bottom: 5px;">• <b>Precio Actual:</b> ${p_actual:,.2f}</p>
+            <p style="font-size: 18px; margin-bottom: 5px;">• <b>Precio Estimado:</b> <span style="color: #64B5F6; font-weight: bold;">${precio_proyectado:,.2f}</span></p>
+            <hr style="border-color: #2B547E;">
+            <p style="font-size: 20px; margin-bottom: 5px;">💵 <b>Ganancia Estimada:</b> <span style="color: #4CAF50; font-weight: bold;">+${ganancia_usd:,.2f} (+{score_pct:.2f}%)</span></p>
+            <p style="font-size: 22px; margin-bottom: 0;">💼 <b>Capital Final:</b> <span style="color: #FFFFFF; font-weight: bold;">${capital_final:,.2f}</span></p>
+        </div>
+        """, unsafe_allow_html=True)
+
+with tab3:
+    st.subheader("📚 Metodología & Clasificación Sniper de 5 Escalas")
+    st.markdown("""
+    ### 🎯 Las 5 Escalas de Calidad para Capturar Rebotes (Sniper Trading)
+    
+- 🟢🟢 **Muy Verde (Élite Sniper):** Monopolios tecnológicos, hiperescaladores y hardware crítico con alta liquidez institucional y Beta > 2.0.
+- 🟢 **Verde (Bueno para Rebotes):** Negocios de alta calidad con márgenes sólidos y beneficios consistentes.
+- 🟡 **Amarillo (Neutral / Lento):** Compañías defensivas, financieras tradicionales o industriales pesadas.
+- 🔴 **Rojo (Riesgo Estructural):** Empresas con problemas operativos, alta deuda, materias primas cíclicas o litigios.
+- 🔴🔴 **Muy Rojo (Trampa de Caída / Extremo Riesgo):** Compañías sin beneficios (*pre-profit*), biotecnología en fase clínica o micro-caps especulativas.
+    """)
