@@ -1154,155 +1154,51 @@ with tab_zscores:
         st.warning("Aún no hay suficientes velas intradía posteriores a los primeros 30 minutos de apertura para calcular Z-Scores.")
     else:
         # -----------------------------------------------------
-        # BLOQUE A: CAMPANA DE GAUSS DE CATEGORÍAS (FLUJO DE CAPITAL & PAIRS)
+        # BLOQUE B: CAMPANA DE GAUSS DE ACCIONES CON FILTRO POR CATEGORÍA Y TICKERS
         # -----------------------------------------------------
-        st.subheader("🧭 Campana de Gauss por Categoría (Fuerza Relativa & Rotación Macro)")
-        st.caption("Cada nodo muestra el Z-Score promedio de la categoría. Úsalo para detectar de dónde sale el capital y hacia dónde entra (Pairs Trading entre categorías).")
+        st.subheader("🔔 Campana de Gauss de Acciones (Con Filtro de Categoría & Comparador 1-2 Tickers)")
+        col_f1, col_f2 = st.columns([2, 1])
 
-        df_cat = (
-            df_z_dia.groupby("Sector", as_index=False)
-            .agg(
-                Zscore_Cat=("Zscore", "mean"),
-                Acciones_Activas=("Acción", "count"),
-                Top_Lider=("Acción", lambda s: s.iloc[np.argmax(df_z_dia.loc[s.index, "Zscore"].values)]),
-                Top_Rezagada=("Acción", lambda s: s.iloc[np.argmin(df_z_dia.loc[s.index, "Zscore"].values)]),
+        with col_f1:
+            categorias_unicas = sorted(df_z_dia["Sector"].unique())
+            cats_seleccionadas = st.multiselect(
+                "Filtrar por Categoría (para limpiar puntos y evitar repetir trades correlacionados):",
+                options=categorias_unicas,
+                default=categorias_unicas,
+                key="filtro_cat_gauss_acciones"
             )
-            .sort_values(by="Zscore_Cat", ascending=True)
-            .reset_index(drop=True)
-        )
-        df_cat["Zscore_Cat"] = df_cat["Zscore_Cat"].round(2)
-        df_cat["Prob_Cat_%"] = df_cat["Zscore_Cat"].apply(lambda z: round(normal_cdf(z) * 100.0, 2))
-        df_cat["Densidad_Y"] = df_cat["Zscore_Cat"].apply(normal_pdf)
-        df_cat["Etiqueta_Corta"] = df_cat["Sector"].apply(lambda x: x.split(". ", 1)[-1])
 
-        # Tarjeta automática de Spread Estadístico Máximo (Pairs Trading Inter-Categorías)
-        if len(df_cat) >= 2:
-            cat_debil = df_cat.iloc[0]
-            cat_fuerte = df_cat.iloc[-1]
-            spread_z = float(cat_fuerte["Zscore_Cat"] - cat_debil["Zscore_Cat"])
+        with col_f2:
+            tickers_disponibles = sorted(df_z_dia["Acción"].unique())
+            tickers_foco = st.multiselect(
+                "🔍 Aislar / Comparar 1 o 2 Tickers (ej. META o META + GOOG):",
+                options=tickers_disponibles,
+                default=[],
+                max_selections=2,
+                key="filtro_tickers_foco_gauss"
+            )
+
+        if tickers_foco:
+            df_z_filtrado = df_z_dia[df_z_dia["Acción"].isin(tickers_foco)].copy()
+        else:
+            df_z_filtrado = df_z_dia[df_z_dia["Sector"].isin(cats_seleccionadas)].copy()
+
+        if len(tickers_foco) == 2 and len(df_z_filtrado) == 2:
+            t1_row = df_z_filtrado.iloc[0]
+            t2_row = df_z_filtrado.iloc[1]
+            diff_z_par = float(t2_row["Zscore"] - t1_row["Zscore"])
             st.markdown(f"""
-            <div class="pair-card">
-                <h4 style="margin:0 0 6px 0; color:#00E676;">⚖️ Spread Estadístico Máximo entre Categorías (ΔZ = {spread_z:.2f} σ)</h4>
+            <div class="z-detail-card">
+                <h4 style="margin:0 0 6px 0; color:#4FC3F7;">⚔️ Comparación Directa: <b>{t2_row['Acción']}</b> vs <b>{t1_row['Acción']}</b> (ΔZ = {diff_z_par:.2f} σ)</h4>
                 <p style="margin:0; font-size:15px;">
-                    🟢 <b>Entrada de Capital (Líder):</b> {cat_fuerte['Sector']} (<b>Z = {cat_fuerte['Zscore_Cat']:+.2f}σ</b> | Ej: {cat_fuerte['Top_Lider']})<br>
-                    🔴 <b>Salida de Capital (Rezagada):</b> {cat_debil['Sector']} (<b>Z = {cat_debil['Zscore_Cat']:+.2f}σ</b> | Ej: {cat_debil['Top_Rezagada']})
+                    • <b>{t2_row['Acción']}:</b> Z = {t2_row['Zscore']:+.2f}σ (Prob. {t2_row['Probabilidad Asociada (%)']:.2f}%) &nbsp;|&nbsp;
+                    • <b>{t1_row['Acción']}:</b> Z = {t1_row['Zscore']:+.2f}σ (Prob. {t1_row['Probabilidad Asociada (%)']:.2f}%)
                 </p>
             </div>
             """, unsafe_allow_html=True)
 
-        z_min_cat = min(-3.2, float(df_cat["Zscore_Cat"].min()) - 0.4)
-        z_max_cat = max(3.2, float(df_cat["Zscore_Cat"].max()) + 0.4)
-        x_curva_cat = np.linspace(z_min_cat, z_max_cat, 350)
-        y_curva_cat = (1.0 / np.sqrt(2.0 * np.pi)) * np.exp(-0.5 * (x_curva_cat ** 2))
-
-        fig_cat = go.Figure()
-        fig_cat.add_trace(go.Scatter(
-            x=x_curva_cat,
-            y=y_curva_cat,
-            mode="lines",
-            line=dict(color="#00E676", width=2.5),
-            fill="tozeroy",
-            fillcolor="rgba(0, 230, 118, 0.10)",
-            hoverinfo="skip"
-        ))
-
-        for z_ref, et_ref, col_ref in [
-            (-2.0, "-2σ", "rgba(255, 82, 82, 0.50)"),
-            (-1.0, "-1σ", "rgba(255, 193, 7, 0.30)"),
-            (0.0, "μ (0)", "rgba(255, 255, 255, 0.35)"),
-            (1.0, "+1σ", "rgba(255, 193, 7, 0.30)"),
-            (2.0, "+2σ", "rgba(0, 230, 118, 0.50)"),
-        ]:
-            fig_cat.add_vline(x=z_ref, line_dash="dash", line_color=col_ref, annotation_text=et_ref, annotation_position="top")
-
-        fig_cat.add_trace(go.Scatter(
-            x=df_cat["Zscore_Cat"],
-            y=df_cat["Densidad_Y"],
-            mode="markers+text",
-            text=df_cat["Etiqueta_Corta"],
-            textposition="top center",
-            textfont=dict(size=11, color="#FFFFFF"),
-            customdata=np.stack([
-                df_cat["Sector"],
-                df_cat["Prob_Cat_%"],
-                df_cat["Acciones_Activas"],
-                df_cat["Top_Lider"],
-                df_cat["Top_Rezagada"],
-            ], axis=-1),
-            marker=dict(
-                size=16,
-                color=[COLORES_CATEGORIA.get(s, "#4FC3F7") for s in df_cat["Sector"]],
-                line=dict(width=2, color="#FFFFFF"),
-            ),
-            hovertemplate=(
-                "<b>%{customdata[0]}</b><br>"
-                "Z-Score Promedio: <b>%{x:+.2f}σ</b><br>"
-                "Probabilidad Acumulada: <b>%{customdata[1]:.2f}%</b><br>"
-                "Acciones activas: %{customdata[2]}<br>"
-                "Más fuerte: %{customdata[3]} | Más débil: %{customdata[4]}"
-                "<extra></extra>"
-            )
-        ))
-
-        fig_cat.update_layout(
-            template="plotly_dark",
-            paper_bgcolor="#0E1117",
-            plot_bgcolor="#131722",
-            height=390,
-            margin=dict(l=20, r=20, t=35, b=20),
-            xaxis_title="Z-Score Promedio de la Categoría (Fuerza Relativa Intradía)",
-            yaxis_title="Densidad f(Z)",
-            showlegend=False,
-            clickmode="event+select"
-        )
-
-        ev_cat = st.plotly_chart(
-            fig_cat,
-            use_container_width=True,
-            on_select="rerun",
-            selection_mode="points",
-            key="gauss_categorias_chart"
-        )
-
-        pts_cat = []
-        if ev_cat and isinstance(ev_cat, dict):
-            pts_cat = ev_cat.get("selection", {}).get("points", [])
-        elif hasattr(ev_cat, "selection"):
-            pts_cat = ev_cat.selection.get("points", [])
-
-        if pts_cat:
-            cd_c = pts_cat[0].get("customdata", [])
-            if len(cd_c) >= 5:
-                st.markdown(f"""
-                <div class="pair-card">
-                    <h4 style="margin:0 0 6px 0; color:#00E676;">🧭 Categoría Seleccionada: <b>{cd_c[0]}</b></h4>
-                    <p style="margin:0; font-size:15px;">
-                        <b>Z-Score Promedio:</b> {pts_cat[0].get('x', 0):+.2f} σ &nbsp;|&nbsp;
-                        <b>Probabilidad Asociada:</b> {cd_c[1]:.2f}% &nbsp;|&nbsp;
-                        <b>Líder:</b> {cd_c[3]} &nbsp;|&nbsp;
-                        <b>Rezagada:</b> {cd_c[4]}
-                    </p>
-                </div>
-                """, unsafe_allow_html=True)
-
-        st.divider()
-
-        # -----------------------------------------------------
-        # BLOQUE B: CAMPANA DE GAUSS DE ACCIONES CON FILTRO POR CATEGORÍA
-        # -----------------------------------------------------
-        st.subheader("🔔 Campana de Gauss de Acciones (Con Filtro de Categoría Anti-Correlación)")
-        categorias_unicas = sorted(df_z_dia["Sector"].unique())
-        cats_seleccionadas = st.multiselect(
-            "Filtrar por Categoría (selecciona una o varias para limpiar puntos y evitar repetir trades del mismo sector):",
-            options=categorias_unicas,
-            default=categorias_unicas,
-            key="filtro_cat_gauss_acciones"
-        )
-
-        df_z_filtrado = df_z_dia[df_z_dia["Sector"].isin(cats_seleccionadas)].copy()
-
         if df_z_filtrado.empty:
-            st.info("Selecciona al menos una categoría en el filtro superior.")
+            st.info("Selecciona al menos una categoría o ticker en los filtros superiores.")
         else:
             z_min_plot = min(-3.8, float(df_z_filtrado["Zscore"].min()) - 0.3)
             z_max_plot = max(3.8, float(df_z_filtrado["Zscore"].max()) + 0.3)
@@ -1340,12 +1236,16 @@ with tab_zscores:
                 )
 
             # Trazar una serie por categoría para colores claros y leyenda interactiva
+            modo_puntos = "markers+text" if tickers_foco else "markers"
             for cat_nombre in sorted(df_z_filtrado["Sector"].unique()):
                 sub = df_z_filtrado[df_z_filtrado["Sector"] == cat_nombre]
                 fig.add_trace(go.Scatter(
                     x=sub["Zscore"],
                     y=sub["Densidad_Y"],
-                    mode="markers",
+                    mode=modo_puntos,
+                    text=sub["Acción"] if tickers_foco else None,
+                    textposition="top center",
+                    textfont=dict(size=13, color="#FFFFFF"),
                     name=cat_nombre.split(". ", 1)[-1],
                     customdata=np.stack([
                         sub["Acción"],
@@ -1354,10 +1254,10 @@ with tab_zscores:
                         sub["Nombre"]
                     ], axis=-1),
                     marker=dict(
-                        size=10,
+                        size=15 if tickers_foco else 10,
                         color=COLORES_CATEGORIA.get(cat_nombre, "#4FC3F7"),
-                        line=dict(width=1.1, color="#FFFFFF"),
-                        opacity=0.92
+                        line=dict(width=1.5 if tickers_foco else 1.1, color="#FFFFFF"),
+                        opacity=0.95
                     ),
                     hovertemplate=(
                         "<b>%{customdata[0]}</b> (%{customdata[3]})<br>"
