@@ -28,11 +28,286 @@ st.markdown("""
     .calc-card { background-color: #1A1C24; padding: 20px; border-radius: 10px; border: 1px solid #2B547E; }
     .trigger-card { background-color: #2E1A1A; border-left: 5px solid #FF5252; padding: 15px; border-radius: 5px; margin-bottom: 10px; }
     .z-detail-card { background-color: #131B2E; border-left: 5px solid #4FC3F7; padding: 16px; border-radius: 8px; margin-top: 10px; }
+    .pair-card { background-color: #14221E; border-left: 5px solid #00E676; padding: 16px; border-radius: 8px; margin-bottom: 14px; }
 </style>
 """, unsafe_allow_html=True)
 
 # ---------------------------------------------------------
-# 1. UNIVERSO MAESTRO COMPLETO (SIN DUPLICADOS)
+# 1. TAXONOMÍA OPTIMIZADA (10 CATEGORÍAS ECONÓMICAS PURAS)
+# ---------------------------------------------------------
+MAPA_CATEGORIAS_OPTIMAS = {
+    # 1. Semis & Hardware IA
+    "NVDA": "1. Semis & Hardware IA", "MU": "1. Semis & Hardware IA", "AMD": "1. Semis & Hardware IA",
+    "AVGO": "1. Semis & Hardware IA", "TSM": "1. Semis & Hardware IA", "AAOI": "1. Semis & Hardware IA",
+    "ADI": "1. Semis & Hardware IA", "ALAB": "1. Semis & Hardware IA", "ALMU": "1. Semis & Hardware IA",
+    "AMAT": "1. Semis & Hardware IA", "AMKR": "1. Semis & Hardware IA", "ARM": "1. Semis & Hardware IA",
+    "ASML": "1. Semis & Hardware IA", "AXTI": "1. Semis & Hardware IA", "CDNS": "1. Semis & Hardware IA",
+    "COHR": "1. Semis & Hardware IA", "CRDO": "1. Semis & Hardware IA", "GFS": "1. Semis & Hardware IA",
+    "INTC": "1. Semis & Hardware IA", "KLAC": "1. Semis & Hardware IA", "LASR": "1. Semis & Hardware IA",
+    "LITE": "1. Semis & Hardware IA", "LRCX": "1. Semis & Hardware IA", "LSCC": "1. Semis & Hardware IA",
+    "MCHP": "1. Semis & Hardware IA", "MRVL": "1. Semis & Hardware IA", "MTSI": "1. Semis & Hardware IA",
+    "NVTS": "1. Semis & Hardware IA", "NXPI": "1. Semis & Hardware IA", "ONTO": "1. Semis & Hardware IA",
+    "POET": "1. Semis & Hardware IA", "QCOM": "1. Semis & Hardware IA", "RMBS": "1. Semis & Hardware IA",
+    "SIMO": "1. Semis & Hardware IA", "SITM": "1. Semis & Hardware IA", "SLAB": "1. Semis & Hardware IA",
+    "SMCI": "1. Semis & Hardware IA", "SNPS": "1. Semis & Hardware IA", "TER": "1. Semis & Hardware IA",
+    "TXN": "1. Semis & Hardware IA", "VIAV": "1. Semis & Hardware IA", "VPG": "1. Semis & Hardware IA",
+    "ENTG": "1. Semis & Hardware IA", "4186.T": "1. Semis & Hardware IA", "4004.T": "1. Semis & Hardware IA",
+    "4063.T": "1. Semis & Hardware IA", "3436.T": "1. Semis & Hardware IA", "6488.TWO": "1. Semis & Hardware IA",
+    "7731.T": "1. Semis & Hardware IA", "7751.T": "1. Semis & Hardware IA", "8035.T": "1. Semis & Hardware IA",
+    "ASMI.AS": "1. Semis & Hardware IA", "CAMT": "1. Semis & Hardware IA", "3661.TW": "1. Semis & Hardware IA",
+    "005930.KS": "1. Semis & Hardware IA", "000660.KS": "1. Semis & Hardware IA", "STX": "1. Semis & Hardware IA",
+    "WDC": "1. Semis & Hardware IA", "SNDK": "1. Semis & Hardware IA", "4062.T": "1. Semis & Hardware IA",
+    "3037.TW": "1. Semis & Hardware IA", "BESI.AS": "1. Semis & Hardware IA", "ASX": "1. Semis & Hardware IA",
+    "APH": "1. Semis & Hardware IA", "FN": "1. Semis & Hardware IA", "CLS": "1. Semis & Hardware IA",
+    "JBL": "1. Semis & Hardware IA", "6981.T": "1. Semis & Hardware IA", "6762.T": "1. Semis & Hardware IA",
+    "DELL": "1. Semis & Hardware IA", "HPE": "1. Semis & Hardware IA", "2317.TW": "1. Semis & Hardware IA",
+    "2382.TW": "1. Semis & Hardware IA", "3231.TW": "1. Semis & Hardware IA", "6669.TW": "1. Semis & Hardware IA",
+    "6857.T": "1. Semis & Hardware IA", "ASYS": "1. Semis & Hardware IA", "HPQ": "1. Semis & Hardware IA",
+    "LNVGY": "1. Semis & Hardware IA",
+
+    # 2. Software, Cloud & Ciberseguridad
+    "PLTR": "2. Software, Cloud & Ciberseguridad", "CRWD": "2. Software, Cloud & Ciberseguridad",
+    "NET": "2. Software, Cloud & Ciberseguridad", "APP": "2. Software, Cloud & Ciberseguridad",
+    "ACN": "2. Software, Cloud & Ciberseguridad", "ADBE": "2. Software, Cloud & Ciberseguridad",
+    "ADP": "2. Software, Cloud & Ciberseguridad", "ANET": "2. Software, Cloud & Ciberseguridad",
+    "CRM": "2. Software, Cloud & Ciberseguridad", "CSCO": "2. Software, Cloud & Ciberseguridad",
+    "CSU.TO": "2. Software, Cloud & Ciberseguridad", "DDOG": "2. Software, Cloud & Ciberseguridad",
+    "DSY.PA": "2. Software, Cloud & Ciberseguridad", "FDS": "2. Software, Cloud & Ciberseguridad",
+    "FICO": "2. Software, Cloud & Ciberseguridad", "FRSH": "2. Software, Cloud & Ciberseguridad",
+    "FTNT": "2. Software, Cloud & Ciberseguridad", "IBM": "2. Software, Cloud & Ciberseguridad",
+    "INTU": "2. Software, Cloud & Ciberseguridad", "NOW": "2. Software, Cloud & Ciberseguridad",
+    "OKTA": "2. Software, Cloud & Ciberseguridad", "ORCL": "2. Software, Cloud & Ciberseguridad",
+    "PANW": "2. Software, Cloud & Ciberseguridad", "PATH": "2. Software, Cloud & Ciberseguridad",
+    "PEGA": "2. Software, Cloud & Ciberseguridad", "PTC": "2. Software, Cloud & Ciberseguridad",
+    "SHOP": "2. Software, Cloud & Ciberseguridad", "SNOW": "2. Software, Cloud & Ciberseguridad",
+    "TOST": "2. Software, Cloud & Ciberseguridad", "TTD": "2. Software, Cloud & Ciberseguridad",
+    "UI": "2. Software, Cloud & Ciberseguridad", "VRSN": "2. Software, Cloud & Ciberseguridad",
+    "WDAY": "2. Software, Cloud & Ciberseguridad", "WKL.AS": "2. Software, Cloud & Ciberseguridad",
+    "ZETA": "2. Software, Cloud & Ciberseguridad", "ZS": "2. Software, Cloud & Ciberseguridad",
+    "MDB": "2. Software, Cloud & Ciberseguridad", "ESTC": "2. Software, Cloud & Ciberseguridad",
+    "CFLT": "2. Software, Cloud & Ciberseguridad", "SAP": "2. Software, Cloud & Ciberseguridad",
+    "S": "2. Software, Cloud & Ciberseguridad", "CYBR": "2. Software, Cloud & Ciberseguridad",
+    "CHKP": "2. Software, Cloud & Ciberseguridad", "TOI.V": "2. Software, Cloud & Ciberseguridad",
+    "III": "2. Software, Cloud & Ciberseguridad", "PTRN": "2. Software, Cloud & Ciberseguridad",
+    "BSY": "2. Software, Cloud & Ciberseguridad", "ADSK": "2. Software, Cloud & Ciberseguridad",
+    "TRMB": "2. Software, Cloud & Ciberseguridad",
+
+    # 3. Mega-Tech & Plataformas Digitales
+    "AMZN": "3. Mega-Tech & Consumo Digital", "META": "3. Mega-Tech & Consumo Digital",
+    "GOOG": "3. Mega-Tech & Consumo Digital", "GOOGL": "3. Mega-Tech & Consumo Digital",
+    "MSFT": "3. Mega-Tech & Consumo Digital", "AAPL": "3. Mega-Tech & Consumo Digital",
+    "BABA": "3. Mega-Tech & Consumo Digital", "NFLX": "3. Mega-Tech & Consumo Digital",
+    "UBER": "3. Mega-Tech & Consumo Digital", "SPOT": "3. Mega-Tech & Consumo Digital",
+    "RDDT": "3. Mega-Tech & Consumo Digital", "RBLX": "3. Mega-Tech & Consumo Digital",
+    "ROKU": "3. Mega-Tech & Consumo Digital", "BIDU": "3. Mega-Tech & Consumo Digital",
+    "DUOL": "3. Mega-Tech & Consumo Digital", "SE": "3. Mega-Tech & Consumo Digital",
+    "CPNG": "3. Mega-Tech & Consumo Digital", "1810.HK": "3. Mega-Tech & Consumo Digital",
+
+    # 4. Energía IA, Nuclear & Data Centers
+    "VST": "4. Energía IA, Nuclear & Data Centers", "VRT": "4. Energía IA, Nuclear & Data Centers",
+    "APLD": "4. Energía IA, Nuclear & Data Centers", "BE": "4. Energía IA, Nuclear & Data Centers",
+    "BWXT": "4. Energía IA, Nuclear & Data Centers", "CCJ": "4. Energía IA, Nuclear & Data Centers",
+    "CEG": "4. Energía IA, Nuclear & Data Centers", "CIFR": "4. Energía IA, Nuclear & Data Centers",
+    "CLSK": "4. Energía IA, Nuclear & Data Centers", "ETN": "4. Energía IA, Nuclear & Data Centers",
+    "FSLR": "4. Energía IA, Nuclear & Data Centers", "GEV": "4. Energía IA, Nuclear & Data Centers",
+    "IREN": "4. Energía IA, Nuclear & Data Centers", "LEU": "4. Energía IA, Nuclear & Data Centers",
+    "LTBR": "4. Energía IA, Nuclear & Data Centers", "NBIS": "4. Energía IA, Nuclear & Data Centers",
+    "NEE": "4. Energía IA, Nuclear & Data Centers", "NRG": "4. Energía IA, Nuclear & Data Centers",
+    "OKLO": "4. Energía IA, Nuclear & Data Centers", "PWR": "4. Energía IA, Nuclear & Data Centers",
+    "SMR": "4. Energía IA, Nuclear & Data Centers", "SRE": "4. Energía IA, Nuclear & Data Centers",
+    "STRL": "4. Energía IA, Nuclear & Data Centers", "UUUU": "4. Energía IA, Nuclear & Data Centers",
+    "TLN": "4. Energía IA, Nuclear & Data Centers", "ABBN.SW": "4. Energía IA, Nuclear & Data Centers",
+    "HUBB": "4. Energía IA, Nuclear & Data Centers", "POWL": "4. Energía IA, Nuclear & Data Centers",
+    "MOD": "4. Energía IA, Nuclear & Data Centers", "NVT": "4. Energía IA, Nuclear & Data Centers",
+    "TT": "4. Energía IA, Nuclear & Data Centers", "JCI": "4. Energía IA, Nuclear & Data Centers",
+    "CARR": "4. Energía IA, Nuclear & Data Centers", "EQIX": "4. Energía IA, Nuclear & Data Centers",
+    "DLR": "4. Energía IA, Nuclear & Data Centers", "IRM": "4. Energía IA, Nuclear & Data Centers",
+    "CORZ": "4. Energía IA, Nuclear & Data Centers", "WULF": "4. Energía IA, Nuclear & Data Centers",
+    "UEC": "4. Energía IA, Nuclear & Data Centers", "SU.PA": "4. Energía IA, Nuclear & Data Centers",
+    "SIE.DE": "4. Energía IA, Nuclear & Data Centers", "HPS-A.TO": "4. Energía IA, Nuclear & Data Centers",
+    "ACFN": "4. Energía IA, Nuclear & Data Centers", "TGEN": "4. Energía IA, Nuclear & Data Centers",
+
+    # 5. Espacio, Defensa & Robótica
+    "ACHR": "5. Espacio, Defensa & Robótica", "AEVA": "5. Espacio, Defensa & Robótica",
+    "ASTS": "5. Espacio, Defensa & Robótica", "AVAV": "5. Espacio, Defensa & Robótica",
+    "CGNX": "5. Espacio, Defensa & Robótica", "GILT": "5. Espacio, Defensa & Robótica",
+    "IRDM": "5. Espacio, Defensa & Robótica", "LAZR": "5. Espacio, Defensa & Robótica",
+    "LUNR": "5. Espacio, Defensa & Robótica", "ONDS": "5. Espacio, Defensa & Robótica",
+    "OUST": "5. Espacio, Defensa & Robótica", "PL": "5. Espacio, Defensa & Robótica",
+    "RDW": "5. Espacio, Defensa & Robótica", "RKLB": "5. Espacio, Defensa & Robótica",
+    "ROK": "5. Espacio, Defensa & Robótica", "SATS": "5. Espacio, Defensa & Robótica",
+    "SERV": "5. Espacio, Defensa & Robótica", "SPIR": "5. Espacio, Defensa & Robótica",
+    "SYM": "5. Espacio, Defensa & Robótica", "VSAT": "5. Espacio, Defensa & Robótica",
+    "ZBRA": "5. Espacio, Defensa & Robótica", "6954.T": "5. Espacio, Defensa & Robótica",
+    "6506.T": "5. Espacio, Defensa & Robótica", "6861.T": "5. Espacio, Defensa & Robótica",
+    "HSAI": "5. Espacio, Defensa & Robótica", "RCAT": "5. Espacio, Defensa & Robótica",
+    "DRS": "5. Espacio, Defensa & Robótica", "BAH": "5. Espacio, Defensa & Robótica",
+    "BBAI": "5. Espacio, Defensa & Robótica", "LMT": "5. Espacio, Defensa & Robótica",
+    "MRCY": "5. Espacio, Defensa & Robótica", "BKSY": "5. Espacio, Defensa & Robótica",
+    "MBLY": "5. Espacio, Defensa & Robótica", "JOBY": "5. Espacio, Defensa & Robótica",
+    "AXON": "5. Espacio, Defensa & Robótica", "BA": "5. Espacio, Defensa & Robótica",
+    "GD": "5. Espacio, Defensa & Robótica", "GE": "5. Espacio, Defensa & Robótica",
+    "HWM": "5. Espacio, Defensa & Robótica", "KTOS": "5. Espacio, Defensa & Robótica",
+    "LHX": "5. Espacio, Defensa & Robótica", "NOC": "5. Espacio, Defensa & Robótica",
+    "OSS": "5. Espacio, Defensa & Robótica", "RTX": "5. Espacio, Defensa & Robótica",
+    "TDG": "5. Espacio, Defensa & Robótica", "TDY": "5. Espacio, Defensa & Robótica",
+    "RHM.DE": "5. Espacio, Defensa & Robótica", "RR.L": "5. Espacio, Defensa & Robótica",
+    "OPXS": "5. Espacio, Defensa & Robótica", "PNG.V": "5. Espacio, Defensa & Robótica",
+
+    # 6. Cuántica & Frontera Tech
+    "IONQ": "6. Cuántica & Frontera Tech", "QBTS": "6. Cuántica & Frontera Tech",
+    "RGTI": "6. Cuántica & Frontera Tech", "ARQQ": "6. Cuántica & Frontera Tech",
+    "KEYS": "6. Cuántica & Frontera Tech", "FORM": "6. Cuántica & Frontera Tech",
+    "LAES": "6. Cuántica & Frontera Tech", "AMSC": "6. Cuántica & Frontera Tech",
+    "QS": "6. Cuántica & Frontera Tech", "SLDP": "6. Cuántica & Frontera Tech",
+    "ENVX": "6. Cuántica & Frontera Tech", "MVST": "6. Cuántica & Frontera Tech",
+
+    # 7. Salud, Farma & Biotech
+    "ABBV": "7. Salud, Farma & Biotech", "AMGN": "7. Salud, Farma & Biotech",
+    "BEAM": "7. Salud, Farma & Biotech", "BMNR": "7. Salud, Farma & Biotech",
+    "BSX": "7. Salud, Farma & Biotech", "CORT": "7. Salud, Farma & Biotech",
+    "CRSP": "7. Salud, Farma & Biotech", "DHR": "7. Salud, Farma & Biotech",
+    "GRAL": "7. Salud, Farma & Biotech", "HIMS": "7. Salud, Farma & Biotech",
+    "INSM": "7. Salud, Farma & Biotech", "JNJ": "7. Salud, Farma & Biotech",
+    "LLY": "7. Salud, Farma & Biotech", "MDT": "7. Salud, Farma & Biotech",
+    "MOH": "7. Salud, Farma & Biotech", "MRNA": "7. Salud, Farma & Biotech",
+    "NVO": "7. Salud, Farma & Biotech", "OMCL": "7. Salud, Farma & Biotech",
+    "OSCR": "7. Salud, Farma & Biotech", "PLSE": "7. Salud, Farma & Biotech",
+    "PRCT": "7. Salud, Farma & Biotech", "PRME": "7. Salud, Farma & Biotech",
+    "REGN": "7. Salud, Farma & Biotech", "RVMD": "7. Salud, Farma & Biotech",
+    "RXRX": "7. Salud, Farma & Biotech", "SYK": "7. Salud, Farma & Biotech",
+    "TEM": "7. Salud, Farma & Biotech", "TWST": "7. Salud, Farma & Biotech",
+    "UNH": "7. Salud, Farma & Biotech", "UTHR": "7. Salud, Farma & Biotech",
+    "VRTX": "7. Salud, Farma & Biotech", "ZTS": "7. Salud, Farma & Biotech",
+    "SDGR": "7. Salud, Farma & Biotech", "ABSI": "7. Salud, Farma & Biotech",
+    "ABCL": "7. Salud, Farma & Biotech", "RLAY": "7. Salud, Farma & Biotech",
+    "GENB": "7. Salud, Farma & Biotech", "3696.HK": "7. Salud, Farma & Biotech",
+    "2228.HK": "7. Salud, Farma & Biotech", "AZN": "7. Salud, Farma & Biotech",
+    "ROG.SW": "7. Salud, Farma & Biotech", "SNY": "7. Salud, Farma & Biotech",
+    "NTRA": "7. Salud, Farma & Biotech", "GH": "7. Salud, Farma & Biotech",
+    "EXAS": "7. Salud, Farma & Biotech", "ILMN": "7. Salud, Farma & Biotech",
+    "PACB": "7. Salud, Farma & Biotech", "GEHC": "7. Salud, Farma & Biotech",
+    "SHL.DE": "7. Salud, Farma & Biotech", "DXCM": "7. Salud, Farma & Biotech",
+    "ISRG": "7. Salud, Farma & Biotech", "DNA": "7. Salud, Farma & Biotech",
+    "NTLA": "7. Salud, Farma & Biotech", "ABT": "7. Salud, Farma & Biotech",
+    "IDXX": "7. Salud, Farma & Biotech", "QTRX": "7. Salud, Farma & Biotech",
+    "SBC": "7. Salud, Farma & Biotech",
+
+    # 8. Finanzas, FinTech & Cripto
+    "HOOD": "8. Finanzas, FinTech & Cripto", "ADYEN.AS": "8. Finanzas, FinTech & Cripto",
+    "AX": "8. Finanzas, FinTech & Cripto", "BAM": "8. Finanzas, FinTech & Cripto",
+    "BETR": "8. Finanzas, FinTech & Cripto", "BLK": "8. Finanzas, FinTech & Cripto",
+    "COIN": "8. Finanzas, FinTech & Cripto", "DLO": "8. Finanzas, FinTech & Cripto",
+    "GS": "8. Finanzas, FinTech & Cripto", "ICE": "8. Finanzas, FinTech & Cripto",
+    "JPM": "8. Finanzas, FinTech & Cripto", "MA": "8. Finanzas, FinTech & Cripto",
+    "MCO": "8. Finanzas, FinTech & Cripto", "MELI": "8. Finanzas, FinTech & Cripto",
+    "NU": "8. Finanzas, FinTech & Cripto", "PGY": "8. Finanzas, FinTech & Cripto",
+    "PYPL": "8. Finanzas, FinTech & Cripto", "SCHW": "8. Finanzas, FinTech & Cripto",
+    "SOFI": "8. Finanzas, FinTech & Cripto", "SPGI": "8. Finanzas, FinTech & Cripto",
+    "V": "8. Finanzas, FinTech & Cripto", "UPST": "8. Finanzas, FinTech & Cripto",
+    "GFNORTEO.MX": "8. Finanzas, FinTech & Cripto", "GENTERA.MX": "8. Finanzas, FinTech & Cripto",
+    "Q.MX": "8. Finanzas, FinTech & Cripto", "IBN": "8. Finanzas, FinTech & Cripto",
+    "BTC-USD": "8. Finanzas, FinTech & Cripto", "ETH-USD": "8. Finanzas, FinTech & Cripto",
+    "SOL-USD": "8. Finanzas, FinTech & Cripto", "MSTR": "8. Finanzas, FinTech & Cripto",
+    "MARA": "8. Finanzas, FinTech & Cripto", "RIOT": "8. Finanzas, FinTech & Cripto",
+
+    # 9. Consumo, Lujo & Viajes
+    "ABNB": "9. Consumo, Lujo & Viajes", "BKNG": "9. Consumo, Lujo & Viajes",
+    "COST": "9. Consumo, Lujo & Viajes", "DECK": "9. Consumo, Lujo & Viajes",
+    "DPZ": "9. Consumo, Lujo & Viajes", "EXPE": "9. Consumo, Lujo & Viajes",
+    "FOX": "9. Consumo, Lujo & Viajes", "GRMN": "9. Consumo, Lujo & Viajes",
+    "HD": "9. Consumo, Lujo & Viajes", "LULU": "9. Consumo, Lujo & Viajes",
+    "MNST": "9. Consumo, Lujo & Viajes", "OPEN": "9. Consumo, Lujo & Viajes",
+    "QSR": "9. Consumo, Lujo & Viajes", "RACE": "9. Consumo, Lujo & Viajes",
+    "TGT": "9. Consumo, Lujo & Viajes", "TSLA": "9. Consumo, Lujo & Viajes",
+    "WMT": "9. Consumo, Lujo & Viajes", "LOW": "9. Consumo, Lujo & Viajes",
+    "MCD": "9. Consumo, Lujo & Viajes", "CMG": "9. Consumo, Lujo & Viajes",
+    "TJX": "9. Consumo, Lujo & Viajes", "PG": "9. Consumo, Lujo & Viajes",
+    "KO": "9. Consumo, Lujo & Viajes", "PEP": "9. Consumo, Lujo & Viajes",
+    "MDLZ": "9. Consumo, Lujo & Viajes", "KHC": "9. Consumo, Lujo & Viajes",
+    "CPB": "9. Consumo, Lujo & Viajes", "GIS": "9. Consumo, Lujo & Viajes",
+    "KR": "9. Consumo, Lujo & Viajes", "ACI": "9. Consumo, Lujo & Viajes",
+    "RMS.PA": "9. Consumo, Lujo & Viajes", "CFR.SW": "9. Consumo, Lujo & Viajes",
+    "KER.PA": "9. Consumo, Lujo & Viajes", "TPR": "9. Consumo, Lujo & Viajes",
+    "CPRI": "9. Consumo, Lujo & Viajes", "LYV": "9. Consumo, Lujo & Viajes",
+    "TKO": "9. Consumo, Lujo & Viajes", "FWONK": "9. Consumo, Lujo & Viajes",
+    "MSGS": "9. Consumo, Lujo & Viajes", "DIS": "9. Consumo, Lujo & Viajes",
+    "MAR": "9. Consumo, Lujo & Viajes", "HLT": "9. Consumo, Lujo & Viajes",
+    "RCL": "9. Consumo, Lujo & Viajes", "CCL": "9. Consumo, Lujo & Viajes",
+    "DAL": "9. Consumo, Lujo & Viajes", "UAL": "9. Consumo, Lujo & Viajes",
+    "ITX.MC": "9. Consumo, Lujo & Viajes", "9983.T": "9. Consumo, Lujo & Viajes",
+    "ROST": "9. Consumo, Lujo & Viajes", "ONON": "9. Consumo, Lujo & Viajes",
+    "AS": "9. Consumo, Lujo & Viajes", "NKE": "9. Consumo, Lujo & Viajes",
+    "ADS.DE": "9. Consumo, Lujo & Viajes", "MC.PA": "9. Consumo, Lujo & Viajes",
+    "PM": "9. Consumo, Lujo & Viajes", "MO": "9. Consumo, Lujo & Viajes",
+    "BTI": "9. Consumo, Lujo & Viajes", "DEO": "9. Consumo, Lujo & Viajes",
+    "STZ": "9. Consumo, Lujo & Viajes", "BUD": "9. Consumo, Lujo & Viajes",
+    "BF.B": "9. Consumo, Lujo & Viajes", "LVS": "9. Consumo, Lujo & Viajes",
+    "WYNN": "9. Consumo, Lujo & Viajes", "VOLARA.MX": "9. Consumo, Lujo & Viajes",
+    "GRUMAB.MX": "9. Consumo, Lujo & Viajes", "LIVEPOLC-1.MX": "9. Consumo, Lujo & Viajes",
+    "ALSEA.MX": "9. Consumo, Lujo & Viajes", "FEMSAUBD.MX": "9. Consumo, Lujo & Viajes",
+    "WALMEX.MX": "9. Consumo, Lujo & Viajes", "LEAT": "9. Consumo, Lujo & Viajes",
+
+    # 10. Industria, Materiales & Defensivos
+    "BHP": "10. Industria, Materiales & Defensivos", "RIO": "10. Industria, Materiales & Defensivos",
+    "APD": "10. Industria, Materiales & Defensivos", "AI.PA": "10. Industria, Materiales & Defensivos",
+    "DD": "10. Industria, Materiales & Defensivos", "DOW": "10. Industria, Materiales & Defensivos",
+    "ALB": "10. Industria, Materiales & Defensivos", "BLDR": "10. Industria, Materiales & Defensivos",
+    "UNP": "10. Industria, Materiales & Defensivos", "CAT": "10. Industria, Materiales & Defensivos",
+    "CPRT": "10. Industria, Materiales & Defensivos", "CVX": "10. Industria, Materiales & Defensivos",
+    "DE": "10. Industria, Materiales & Defensivos", "EC": "10. Industria, Materiales & Defensivos",
+    "ENB": "10. Industria, Materiales & Defensivos", "FCX": "10. Industria, Materiales & Defensivos",
+    "FIX": "10. Industria, Materiales & Defensivos", "GHM": "10. Industria, Materiales & Defensivos",
+    "GLW": "10. Industria, Materiales & Defensivos", "GNRC": "10. Industria, Materiales & Defensivos",
+    "GOLD": "10. Industria, Materiales & Defensivos", "HON": "10. Industria, Materiales & Defensivos",
+    "LECO": "10. Industria, Materiales & Defensivos", "LIN": "10. Industria, Materiales & Defensivos",
+    "MP": "10. Industria, Materiales & Defensivos", "O": "10. Industria, Materiales & Defensivos",
+    "OII": "10. Industria, Materiales & Defensivos", "SCCO": "10. Industria, Materiales & Defensivos",
+    "TECK": "10. Industria, Materiales & Defensivos", "TMC": "10. Industria, Materiales & Defensivos",
+    "TMQ": "10. Industria, Materiales & Defensivos", "TPL": "10. Industria, Materiales & Defensivos",
+    "UAMY": "10. Industria, Materiales & Defensivos", "URI": "10. Industria, Materiales & Defensivos",
+    "USAR": "10. Industria, Materiales & Defensivos", "WM": "10. Industria, Materiales & Defensivos",
+    "XOM": "10. Industria, Materiales & Defensivos", "RSG": "10. Industria, Materiales & Defensivos",
+    "WCN": "10. Industria, Materiales & Defensivos", "SCI": "10. Industria, Materiales & Defensivos",
+    "CSV": "10. Industria, Materiales & Defensivos", "MATW": "10. Industria, Materiales & Defensivos",
+    "ROL": "10. Industria, Materiales & Defensivos", "RTO": "10. Industria, Materiales & Defensivos",
+    "CTAS": "10. Industria, Materiales & Defensivos", "UNF": "10. Industria, Materiales & Defensivos",
+    "AWK": "10. Industria, Materiales & Defensivos", "WTRG": "10. Industria, Materiales & Defensivos",
+    "CWT": "10. Industria, Materiales & Defensivos", "NTR": "10. Industria, Materiales & Defensivos",
+    "MOS": "10. Industria, Materiales & Defensivos", "CF": "10. Industria, Materiales & Defensivos",
+    "ADM": "10. Industria, Materiales & Defensivos", "BG": "10. Industria, Materiales & Defensivos",
+    "TSN": "10. Industria, Materiales & Defensivos", "WY": "10. Industria, Materiales & Defensivos",
+    "RYN": "10. Industria, Materiales & Defensivos", "VICI": "10. Industria, Materiales & Defensivos",
+    "PAC": "10. Industria, Materiales & Defensivos", "OMAB": "10. Industria, Materiales & Defensivos",
+    "AENA.MC": "10. Industria, Materiales & Defensivos", "EPD": "10. Industria, Materiales & Defensivos",
+    "KMI": "10. Industria, Materiales & Defensivos", "IAM": "10. Industria, Materiales & Defensivos",
+    "TPC": "10. Industria, Materiales & Defensivos", "PPIH": "10. Industria, Materiales & Defensivos",
+    "SIF": "10. Industria, Materiales & Defensivos", "BRM.V": "10. Industria, Materiales & Defensivos",
+    "RELL": "10. Industria, Materiales & Defensivos", "MUEL": "10. Industria, Materiales & Defensivos",
+    "PINFRA.MX": "10. Industria, Materiales & Defensivos", "ORBIA.MX": "10. Industria, Materiales & Defensivos",
+    "GMEXICOB.MX": "10. Industria, Materiales & Defensivos", "ASURB.MX": "10. Industria, Materiales & Defensivos",
+    "GCC.MX": "10. Industria, Materiales & Defensivos", "VESTA.MX": "10. Industria, Materiales & Defensivos",
+    "VIST": "10. Industria, Materiales & Defensivos", "GLD": "10. Industria, Materiales & Defensivos",
+    "USO": "10. Industria, Materiales & Defensivos", "NEM": "10. Industria, Materiales & Defensivos",
+    "AEM": "10. Industria, Materiales & Defensivos", "FNV": "10. Industria, Materiales & Defensivos",
+    "WPM": "10. Industria, Materiales & Defensivos",
+}
+
+COLORES_CATEGORIA = {
+    "1. Semis & Hardware IA": "#00E5FF",
+    "2. Software, Cloud & Ciberseguridad": "#7C4DFF",
+    "3. Mega-Tech & Consumo Digital": "#2979FF",
+    "4. Energía IA, Nuclear & Data Centers": "#FFEA00",
+    "5. Espacio, Defensa & Robótica": "#FF6D00",
+    "6. Cuántica & Frontera Tech": "#F50057",
+    "7. Salud, Farma & Biotech": "#00E676",
+    "8. Finanzas, FinTech & Cripto": "#FFD740",
+    "9. Consumo, Lujo & Viajes": "#FF80AB",
+    "10. Industria, Materiales & Defensivos": "#B0BEC5",
+}
+
+# ---------------------------------------------------------
+# 2. UNIVERSO MAESTRO COMPLETO (SIN DUPLICADOS)
 # ---------------------------------------------------------
 UNIVERSO_RAW = [
     # Hyperscalers & Big Tech
@@ -567,10 +842,14 @@ UNIVERSO = []
 for _item in UNIVERSO_RAW:
     if _item["ticker"] not in _vistos:
         _vistos.add(_item["ticker"])
-        UNIVERSO.append(_item)
+        _item_opt = dict(_item)
+        _item_opt["sector"] = MAPA_CATEGORIAS_OPTIMAS.get(
+            _item["ticker"], "10. Industria, Materiales & Defensivos"
+        )
+        UNIVERSO.append(_item_opt)
 
 # ---------------------------------------------------------
-# 2. MOTOR DE EXTRACCIÓN ROBUSTO (BATCH PRECIOS + INFO CON REINTENTO)
+# 3. MOTOR DE EXTRACCIÓN ROBUSTO (BATCH PRECIOS + INFO CON REINTENTO)
 # ---------------------------------------------------------
 def obtener_info_segura(sym):
     for intento in range(2):
@@ -861,7 +1140,7 @@ tab_zscores, tab_triggers, tab1, tab2, tab3 = st.tabs([
 with tab_zscores:
     col_z_hdr1, col_z_hdr2 = st.columns([3, 1])
     with col_z_hdr1:
-        st.header("📊 Zscores del día (Sin ruido de primera media hora)")
+        st.header("📊 Zscores del día & Rotación de Categorías (Sin ruido inicial)")
         st.caption("Cálculo intradía (velas 5m) excluyendo los primeros 30 minutos de apertura para eliminar el sesgo en media y desviación estándar.")
     with col_z_hdr2:
         if st.button("🔄 Refrescar Z-Scores ahora", use_container_width=True):
@@ -874,132 +1153,279 @@ with tab_zscores:
     if df_z_dia.empty:
         st.warning("Aún no hay suficientes velas intradía posteriores a los primeros 30 minutos de apertura para calcular Z-Scores.")
     else:
-        # 1. Campana de Gauss Interactiva (con clic / selección directa de punto)
-        st.subheader("🔔 Campana de Gauss del Universo Activo")
-        st.caption("Haz clic sobre cualquier punto en la campana (o pasa el cursor) para ver el Ticker y su Valor Z exacto.")
+        # -----------------------------------------------------
+        # BLOQUE A: CAMPANA DE GAUSS DE CATEGORÍAS (FLUJO DE CAPITAL & PAIRS)
+        # -----------------------------------------------------
+        st.subheader("🧭 Campana de Gauss por Categoría (Fuerza Relativa & Rotación Macro)")
+        st.caption("Cada nodo muestra el Z-Score promedio de la categoría. Úsalo para detectar de dónde sale el capital y hacia dónde entra (Pairs Trading entre categorías).")
 
-        z_min_plot = min(-3.8, float(df_z_dia["Zscore"].min()) - 0.3)
-        z_max_plot = max(3.8, float(df_z_dia["Zscore"].max()) + 0.3)
-        x_curva = np.linspace(z_min_plot, z_max_plot, 400)
-        y_curva = (1.0 / np.sqrt(2.0 * np.pi)) * np.exp(-0.5 * (x_curva ** 2))
+        df_cat = (
+            df_z_dia.groupby("Sector", as_index=False)
+            .agg(
+                Zscore_Cat=("Zscore", "mean"),
+                Acciones_Activas=("Acción", "count"),
+                Top_Lider=("Acción", lambda s: s.iloc[np.argmax(df_z_dia.loc[s.index, "Zscore"].values)]),
+                Top_Rezagada=("Acción", lambda s: s.iloc[np.argmin(df_z_dia.loc[s.index, "Zscore"].values)]),
+            )
+            .sort_values(by="Zscore_Cat", ascending=True)
+            .reset_index(drop=True)
+        )
+        df_cat["Zscore_Cat"] = df_cat["Zscore_Cat"].round(2)
+        df_cat["Prob_Cat_%"] = df_cat["Zscore_Cat"].apply(lambda z: round(normal_cdf(z) * 100.0, 2))
+        df_cat["Densidad_Y"] = df_cat["Zscore_Cat"].apply(normal_pdf)
+        df_cat["Etiqueta_Corta"] = df_cat["Sector"].apply(lambda x: x.split(". ", 1)[-1])
 
-        fig = go.Figure()
+        # Tarjeta automática de Spread Estadístico Máximo (Pairs Trading Inter-Categorías)
+        if len(df_cat) >= 2:
+            cat_debil = df_cat.iloc[0]
+            cat_fuerte = df_cat.iloc[-1]
+            spread_z = float(cat_fuerte["Zscore_Cat"] - cat_debil["Zscore_Cat"])
+            st.markdown(f"""
+            <div class="pair-card">
+                <h4 style="margin:0 0 6px 0; color:#00E676;">⚖️ Spread Estadístico Máximo entre Categorías (ΔZ = {spread_z:.2f} σ)</h4>
+                <p style="margin:0; font-size:15px;">
+                    🟢 <b>Entrada de Capital (Líder):</b> {cat_fuerte['Sector']} (<b>Z = {cat_fuerte['Zscore_Cat']:+.2f}σ</b> | Ej: {cat_fuerte['Top_Lider']})<br>
+                    🔴 <b>Salida de Capital (Rezagada):</b> {cat_debil['Sector']} (<b>Z = {cat_debil['Zscore_Cat']:+.2f}σ</b> | Ej: {cat_debil['Top_Rezagada']})
+                </p>
+            </div>
+            """, unsafe_allow_html=True)
 
-        # Curva teórica de Gauss
-        fig.add_trace(go.Scatter(
-            x=x_curva,
-            y=y_curva,
+        z_min_cat = min(-3.2, float(df_cat["Zscore_Cat"].min()) - 0.4)
+        z_max_cat = max(3.2, float(df_cat["Zscore_Cat"].max()) + 0.4)
+        x_curva_cat = np.linspace(z_min_cat, z_max_cat, 350)
+        y_curva_cat = (1.0 / np.sqrt(2.0 * np.pi)) * np.exp(-0.5 * (x_curva_cat ** 2))
+
+        fig_cat = go.Figure()
+        fig_cat.add_trace(go.Scatter(
+            x=x_curva_cat,
+            y=y_curva_cat,
             mode="lines",
-            name="Distribución Normal N(0,1)",
-            line=dict(color="#4FC3F7", width=2.5),
+            line=dict(color="#00E676", width=2.5),
             fill="tozeroy",
-            fillcolor="rgba(79, 195, 247, 0.12)",
+            fillcolor="rgba(0, 230, 118, 0.10)",
             hoverinfo="skip"
         ))
 
-        # Líneas guía de desviaciones estándar (-2σ, -1σ, 0, +1σ, +2σ)
-        for z_ref, etiqueta_ref, color_ref in [
-            (-2.0, "-2σ", "rgba(255, 82, 82, 0.55)"),
-            (-1.0, "-1σ", "rgba(255, 193, 7, 0.35)"),
+        for z_ref, et_ref, col_ref in [
+            (-2.0, "-2σ", "rgba(255, 82, 82, 0.50)"),
+            (-1.0, "-1σ", "rgba(255, 193, 7, 0.30)"),
             (0.0, "μ (0)", "rgba(255, 255, 255, 0.35)"),
-            (1.0, "+1σ", "rgba(255, 193, 7, 0.35)"),
-            (2.0, "+2σ", "rgba(76, 175, 80, 0.55)"),
+            (1.0, "+1σ", "rgba(255, 193, 7, 0.30)"),
+            (2.0, "+2σ", "rgba(0, 230, 118, 0.50)"),
         ]:
-            fig.add_vline(
-                x=z_ref,
-                line_dash="dash",
-                line_color=color_ref,
-                annotation_text=etiqueta_ref,
-                annotation_position="top"
-            )
+            fig_cat.add_vline(x=z_ref, line_dash="dash", line_color=col_ref, annotation_text=et_ref, annotation_position="top")
 
-        # Puntos de cada acción colocados exactamente sobre la campana
-        fig.add_trace(go.Scatter(
-            x=df_z_dia["Zscore"],
-            y=df_z_dia["Densidad_Y"],
-            mode="markers",
-            name="Acciones",
+        fig_cat.add_trace(go.Scatter(
+            x=df_cat["Zscore_Cat"],
+            y=df_cat["Densidad_Y"],
+            mode="markers+text",
+            text=df_cat["Etiqueta_Corta"],
+            textposition="top center",
+            textfont=dict(size=11, color="#FFFFFF"),
             customdata=np.stack([
-                df_z_dia["Acción"],
-                df_z_dia["Sector"],
-                df_z_dia["Probabilidad Asociada (%)"],
-                df_z_dia["Nombre"]
+                df_cat["Sector"],
+                df_cat["Prob_Cat_%"],
+                df_cat["Acciones_Activas"],
+                df_cat["Top_Lider"],
+                df_cat["Top_Rezagada"],
             ], axis=-1),
             marker=dict(
-                size=10,
-                color=df_z_dia["Zscore"],
-                colorscale="RdYlGn",
-                cmin=-2.5,
-                cmax=2.5,
-                line=dict(width=1.2, color="#FFFFFF"),
-                opacity=0.92
+                size=16,
+                color=[COLORES_CATEGORIA.get(s, "#4FC3F7") for s in df_cat["Sector"]],
+                line=dict(width=2, color="#FFFFFF"),
             ),
             hovertemplate=(
-                "<b>%{customdata[0]}</b> (%{customdata[3]})<br>"
-                "Sector: %{customdata[1]}<br>"
-                "Z-Score: <b>%{x:+.2f}</b><br>"
-                "Probabilidad Asociada: <b>%{customdata[2]:.2f}%</b>"
+                "<b>%{customdata[0]}</b><br>"
+                "Z-Score Promedio: <b>%{x:+.2f}σ</b><br>"
+                "Probabilidad Acumulada: <b>%{customdata[1]:.2f}%</b><br>"
+                "Acciones activas: %{customdata[2]}<br>"
+                "Más fuerte: %{customdata[3]} | Más débil: %{customdata[4]}"
                 "<extra></extra>"
             )
         ))
 
-        fig.update_layout(
+        fig_cat.update_layout(
             template="plotly_dark",
             paper_bgcolor="#0E1117",
             plot_bgcolor="#131722",
-            height=430,
+            height=390,
             margin=dict(l=20, r=20, t=35, b=20),
-            xaxis_title="Valor Z (Desviaciones Estándar respecto al VWAP limpio post-apertura)",
-            yaxis_title="Densidad de Probabilidad f(Z)",
+            xaxis_title="Z-Score Promedio de la Categoría (Fuerza Relativa Intradía)",
+            yaxis_title="Densidad f(Z)",
             showlegend=False,
             clickmode="event+select"
         )
 
-        evento_click = st.plotly_chart(
-            fig,
+        ev_cat = st.plotly_chart(
+            fig_cat,
             use_container_width=True,
             on_select="rerun",
             selection_mode="points",
-            key="gauss_zscores_chart"
+            key="gauss_categorias_chart"
         )
 
-        # Mostrar ficha inmediata si el usuario dio clic en algún punto de la campana
-        puntos_sel = []
-        if evento_click and isinstance(evento_click, dict):
-            puntos_sel = evento_click.get("selection", {}).get("points", [])
-        elif hasattr(evento_click, "selection"):
-            puntos_sel = evento_click.selection.get("points", [])
+        pts_cat = []
+        if ev_cat and isinstance(ev_cat, dict):
+            pts_cat = ev_cat.get("selection", {}).get("points", [])
+        elif hasattr(ev_cat, "selection"):
+            pts_cat = ev_cat.selection.get("points", [])
 
-        if puntos_sel:
-            pt = puntos_sel[0]
-            cd = pt.get("customdata", [])
-            if len(cd) >= 4:
+        if pts_cat:
+            cd_c = pts_cat[0].get("customdata", [])
+            if len(cd_c) >= 5:
                 st.markdown(f"""
-                <div class="z-detail-card">
-                    <h4 style="margin:0 0 6px 0; color:#4FC3F7;">📍 Acción Seleccionada en la Campana: <b>{cd[0]}</b> — {cd[3]}</h4>
-                    <p style="margin:0; font-size:16px;">
-                        <b>Valor Z:</b> {pt.get('x', 0):+.2f} σ &nbsp;|&nbsp;
-                        <b>Probabilidad Asociada:</b> {cd[2]:.2f}% &nbsp;|&nbsp;
-                        <b>Sector:</b> {cd[1]}
+                <div class="pair-card">
+                    <h4 style="margin:0 0 6px 0; color:#00E676;">🧭 Categoría Seleccionada: <b>{cd_c[0]}</b></h4>
+                    <p style="margin:0; font-size:15px;">
+                        <b>Z-Score Promedio:</b> {pts_cat[0].get('x', 0):+.2f} σ &nbsp;|&nbsp;
+                        <b>Probabilidad Asociada:</b> {cd_c[1]:.2f}% &nbsp;|&nbsp;
+                        <b>Líder:</b> {cd_c[3]} &nbsp;|&nbsp;
+                        <b>Rezagada:</b> {cd_c[4]}
                     </p>
                 </div>
                 """, unsafe_allow_html=True)
 
-        # 2. Tabla Limpia de Exactamente 4 Columnas
-        st.subheader("📋 Tabla de Zscores del día")
-        tabla_4_cols = df_z_dia[["Acción", "Sector", "Zscore", "Probabilidad Asociada (%)"]].copy()
-        st.dataframe(
-            tabla_4_cols,
-            use_container_width=True,
-            height=550,
-            hide_index=True,
-            column_config={
-                "Acción": st.column_config.TextColumn("Acción", pinned=True),
-                "Sector": st.column_config.TextColumn("Sector"),
-                "Zscore": st.column_config.NumberColumn("Zscore", format="%+.2f"),
-                "Probabilidad Asociada (%)": st.column_config.NumberColumn("Probabilidad Asociada (%)", format="%.2f%%"),
-            }
+        st.divider()
+
+        # -----------------------------------------------------
+        # BLOQUE B: CAMPANA DE GAUSS DE ACCIONES CON FILTRO POR CATEGORÍA
+        # -----------------------------------------------------
+        st.subheader("🔔 Campana de Gauss de Acciones (Con Filtro de Categoría Anti-Correlación)")
+        categorias_unicas = sorted(df_z_dia["Sector"].unique())
+        cats_seleccionadas = st.multiselect(
+            "Filtrar por Categoría (selecciona una o varias para limpiar puntos y evitar repetir trades del mismo sector):",
+            options=categorias_unicas,
+            default=categorias_unicas,
+            key="filtro_cat_gauss_acciones"
         )
+
+        df_z_filtrado = df_z_dia[df_z_dia["Sector"].isin(cats_seleccionadas)].copy()
+
+        if df_z_filtrado.empty:
+            st.info("Selecciona al menos una categoría en el filtro superior.")
+        else:
+            z_min_plot = min(-3.8, float(df_z_filtrado["Zscore"].min()) - 0.3)
+            z_max_plot = max(3.8, float(df_z_filtrado["Zscore"].max()) + 0.3)
+            x_curva = np.linspace(z_min_plot, z_max_plot, 400)
+            y_curva = (1.0 / np.sqrt(2.0 * np.pi)) * np.exp(-0.5 * (x_curva ** 2))
+
+            fig = go.Figure()
+
+            # Curva teórica de Gauss
+            fig.add_trace(go.Scatter(
+                x=x_curva,
+                y=y_curva,
+                mode="lines",
+                name="Distribución Normal N(0,1)",
+                line=dict(color="#4FC3F7", width=2.5),
+                fill="tozeroy",
+                fillcolor="rgba(79, 195, 247, 0.10)",
+                hoverinfo="skip"
+            ))
+
+            # Líneas guía de desviaciones estándar
+            for z_ref, etiqueta_ref, color_ref in [
+                (-2.0, "-2σ", "rgba(255, 82, 82, 0.55)"),
+                (-1.0, "-1σ", "rgba(255, 193, 7, 0.35)"),
+                (0.0, "μ (0)", "rgba(255, 255, 255, 0.35)"),
+                (1.0, "+1σ", "rgba(255, 193, 7, 0.35)"),
+                (2.0, "+2σ", "rgba(76, 175, 80, 0.55)"),
+            ]:
+                fig.add_vline(
+                    x=z_ref,
+                    line_dash="dash",
+                    line_color=color_ref,
+                    annotation_text=etiqueta_ref,
+                    annotation_position="top"
+                )
+
+            # Trazar una serie por categoría para colores claros y leyenda interactiva
+            for cat_nombre in sorted(df_z_filtrado["Sector"].unique()):
+                sub = df_z_filtrado[df_z_filtrado["Sector"] == cat_nombre]
+                fig.add_trace(go.Scatter(
+                    x=sub["Zscore"],
+                    y=sub["Densidad_Y"],
+                    mode="markers",
+                    name=cat_nombre.split(". ", 1)[-1],
+                    customdata=np.stack([
+                        sub["Acción"],
+                        sub["Sector"],
+                        sub["Probabilidad Asociada (%)"],
+                        sub["Nombre"]
+                    ], axis=-1),
+                    marker=dict(
+                        size=10,
+                        color=COLORES_CATEGORIA.get(cat_nombre, "#4FC3F7"),
+                        line=dict(width=1.1, color="#FFFFFF"),
+                        opacity=0.92
+                    ),
+                    hovertemplate=(
+                        "<b>%{customdata[0]}</b> (%{customdata[3]})<br>"
+                        "Categoría: %{customdata[1]}<br>"
+                        "Z-Score: <b>%{x:+.2f}</b><br>"
+                        "Probabilidad Asociada: <b>%{customdata[2]:.2f}%</b>"
+                        "<extra></extra>"
+                    )
+                ))
+
+            fig.update_layout(
+                template="plotly_dark",
+                paper_bgcolor="#0E1117",
+                plot_bgcolor="#131722",
+                height=440,
+                margin=dict(l=20, r=20, t=35, b=20),
+                xaxis_title="Valor Z (Desviaciones Estándar respecto al VWAP limpio post-apertura)",
+                yaxis_title="Densidad de Probabilidad f(Z)",
+                showlegend=True,
+                legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1),
+                clickmode="event+select"
+            )
+
+            evento_click = st.plotly_chart(
+                fig,
+                use_container_width=True,
+                on_select="rerun",
+                selection_mode="points",
+                key="gauss_zscores_chart"
+            )
+
+            # Mostrar ficha inmediata si el usuario dio clic en algún punto de la campana
+            puntos_sel = []
+            if evento_click and isinstance(evento_click, dict):
+                puntos_sel = evento_click.get("selection", {}).get("points", [])
+            elif hasattr(evento_click, "selection"):
+                puntos_sel = evento_click.selection.get("points", [])
+
+            if puntos_sel:
+                pt = puntos_sel[0]
+                cd = pt.get("customdata", [])
+                if len(cd) >= 4:
+                    st.markdown(f"""
+                    <div class="z-detail-card">
+                        <h4 style="margin:0 0 6px 0; color:#4FC3F7;">📍 Acción Seleccionada en la Campana: <b>{cd[0]}</b> — {cd[3]}</h4>
+                        <p style="margin:0; font-size:16px;">
+                            <b>Valor Z:</b> {pt.get('x', 0):+.2f} σ &nbsp;|&nbsp;
+                            <b>Probabilidad Asociada:</b> {cd[2]:.2f}% &nbsp;|&nbsp;
+                            <b>Categoría:</b> {cd[1]}
+                        </p>
+                    </div>
+                    """, unsafe_allow_html=True)
+
+            # 2. Tabla Limpia de Exactamente 4 Columnas
+            st.subheader("📋 Tabla de Zscores del día (4 Columnas)")
+            tabla_4_cols = df_z_filtrado[["Acción", "Sector", "Zscore", "Probabilidad Asociada (%)"]].copy()
+            st.dataframe(
+                tabla_4_cols,
+                use_container_width=True,
+                height=550,
+                hide_index=True,
+                column_config={
+                    "Acción": st.column_config.TextColumn("Acción", pinned=True),
+                    "Sector": st.column_config.TextColumn("Categoría"),
+                    "Zscore": st.column_config.NumberColumn("Zscore", format="%+.2f"),
+                    "Probabilidad Asociada (%)": st.column_config.NumberColumn("Probabilidad Asociada (%)", format="%.2f%%"),
+                }
+            )
 
 with tab_triggers:
     st.header("🚨 Filtro de Capitulación Dinámica (Z-Score)")
