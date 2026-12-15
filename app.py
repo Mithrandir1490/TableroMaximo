@@ -1,11 +1,14 @@
-import streamlit as st
-import pandas as pd
-import numpy as np
-import yfinance as yf
-from concurrent.futures import ThreadPoolExecutor
-from datetime import datetime
+import math
 import time
 import random
+from datetime import datetime
+from concurrent.futures import ThreadPoolExecutor
+
+import numpy as np
+import pandas as pd
+import plotly.graph_objects as go
+import streamlit as st
+import yfinance as yf
 
 # ---------------------------------------------------------
 # CONFIGURACIÓN DE PÁGINA ANCHA (TERMINAL STYLE)
@@ -24,6 +27,7 @@ st.markdown("""
     div[data-testid="stMetricValue"] { font-size: 22px; font-weight: bold; }
     .calc-card { background-color: #1A1C24; padding: 20px; border-radius: 10px; border: 1px solid #2B547E; }
     .trigger-card { background-color: #2E1A1A; border-left: 5px solid #FF5252; padding: 15px; border-radius: 5px; margin-bottom: 10px; }
+    .z-detail-card { background-color: #131B2E; border-left: 5px solid #4FC3F7; padding: 16px; border-radius: 8px; margin-top: 10px; }
 </style>
 """, unsafe_allow_html=True)
 
@@ -715,6 +719,111 @@ def cargar_datos_universo():
     return pd.DataFrame(filas)
 
 # ---------------------------------------------------------
+# 3. MOTOR INTRADÍA PARA Z-SCORES DEL DÍA (SIN PRIMERA MEDIA HORA)
+# ---------------------------------------------------------
+def normal_cdf(z: float) -> float:
+    """Función de distribución acumulada normal estándar Φ(z)."""
+    return 0.5 * (1.0 + math.erf(z / math.sqrt(2.0)))
+
+def normal_pdf(z: float) -> float:
+    """Densidad de probabilidad normal estándar φ(z) para ubicar puntos en la campana."""
+    return (1.0 / math.sqrt(2.0 * math.pi)) * math.exp(-0.5 * (z ** 2))
+
+@st.cache_data(ttl=180)
+def calcular_zscores_intradia_limpios():
+    """
+    Descarga velas de 5 minutos (5d para cubrir fines de semana/festivos),
+    toma la última sesión activa de cada acción, descarta los primeros 30 minutos
+    desde la apertura de esa sesión (ruido de subasta/apertura que sesga media y std)
+    y calcula el Z-Score limpio respecto al VWAP intradía y su probabilidad asociada.
+    """
+    tickers = [item["ticker"] for item in UNIVERSO]
+    meta_map = {item["ticker"]: item for item in UNIVERSO}
+
+    data_5m = yf.download(
+        tickers=tickers,
+        period="5d",
+        interval="5m",
+        group_by="ticker",
+        threads=True,
+        progress=False,
+        prepost=False
+    )
+
+    filas_z = []
+    es_multi = isinstance(data_5m.columns, pd.MultiIndex)
+
+    for sym in tickers:
+        try:
+            raw = data_5m[sym] if es_multi else data_5m
+            if raw is None or raw.empty:
+                continue
+
+            cols = ["High", "Low", "Close", "Volume"]
+            if any(c not in raw.columns for c in cols):
+                continue
+
+            df_s = raw[cols].dropna().copy()
+            if df_s.empty:
+                continue
+
+            # Tomar la última sesión disponible para el instrumento
+            ultima_fecha = df_s.index[-1].date()
+            df_dia = df_s[df_s.index.date == ultima_fecha].copy()
+            if len(df_dia) < 10:
+                continue
+
+            # Descartar la primera media hora desde la primera vela de la sesión
+            inicio_sesion = df_dia.index[0]
+            corte_ruido = inicio_sesion + pd.Timedelta(minutes=30)
+            df_limpio = df_dia[df_dia.index >= corte_ruido].copy()
+
+            # Si recién abrió el mercado y aún no pasan 30 min, exigir al menos 4 velas limpias
+            if len(df_limpio) < 4:
+                continue
+
+            # VWAP limpio post-primera media hora (sin el sesgo de apertura)
+            tp = (df_limpio["High"].astype(float) + df_limpio["Low"].astype(float) + df_limpio["Close"].astype(float)) / 3.0
+            vol = df_limpio["Volume"].astype(float)
+            vol_sum = float(vol.sum())
+
+            if vol_sum > 0:
+                vwap_limpio = (tp * vol).cumsum() / vol.cumsum().replace(0, np.nan)
+                media_ref = float(vwap_limpio.iloc[-1])
+                desviaciones = df_limpio["Close"].astype(float) - vwap_limpio
+            else:
+                # Respaldo para activos sin volumen reportado en 5m (ej. algunos índices/FX)
+                media_ref = float(df_limpio["Close"].astype(float).mean())
+                desviaciones = df_limpio["Close"].astype(float) - media_ref
+
+            std_limpia = float(desviaciones.std())
+            precio_ult = float(df_limpio["Close"].iloc[-1])
+
+            if std_limpia <= 0 or pd.isna(std_limpia) or pd.isna(media_ref):
+                continue
+
+            z_val = (precio_ult - media_ref) / std_limpia
+            prob_acum = normal_cdf(z_val) * 100.0  # Percentil acumulado Φ(Z)
+
+            filas_z.append({
+                "Acción": sym,
+                "Sector": meta_map[sym]["sector"],
+                "Zscore": round(float(z_val), 2),
+                "Probabilidad Asociada (%)": round(float(prob_acum), 2),
+                "Densidad_Y": normal_pdf(float(z_val)),
+                "Nombre": meta_map[sym]["nombre"],
+                "Precio": round(precio_ult, 2),
+                "Sesión": str(ultima_fecha),
+            })
+        except Exception:
+            continue
+
+    df_z = pd.DataFrame(filas_z)
+    if not df_z.empty:
+        df_z = df_z.sort_values(by="Zscore", ascending=True).reset_index(drop=True)
+    return df_z
+
+# ---------------------------------------------------------
 # CABECERA PRINCIPAL
 # ---------------------------------------------------------
 st.title("🏛️ TABLERO MÁXIMO | SNIPER & COCKPIT TOTAL")
@@ -738,12 +847,159 @@ COLUMN_CONFIG_IPAD = {
 # ---------------------------------------------------------
 # PESTAÑAS DEL DASHBOARD
 # ---------------------------------------------------------
-tab_triggers, tab1, tab2, tab3 = st.tabs([
+tab_zscores, tab_triggers, tab1, tab2, tab3 = st.tabs([
+    "📊 Zscores del día",
     "🎯 SEÑALES DE COMPRA (TRIGGERS)",
     "⚡ Mega-Grid Base",
     "🧮 Calculadora de Retorno",
     "📚 Metodología"
 ])
+
+# ---------------------------------------------------------
+# NUEVA PESTAÑA: ZSCORES DEL DÍA + CAMPANA DE GAUSS INTERACTIVA
+# ---------------------------------------------------------
+with tab_zscores:
+    col_z_hdr1, col_z_hdr2 = st.columns([3, 1])
+    with col_z_hdr1:
+        st.header("📊 Zscores del día (Sin ruido de primera media hora)")
+        st.caption("Cálculo intradía (velas 5m) excluyendo los primeros 30 minutos de apertura para eliminar el sesgo en media y desviación estándar.")
+    with col_z_hdr2:
+        if st.button("🔄 Refrescar Z-Scores ahora", use_container_width=True):
+            calcular_zscores_intradia_limpios.clear()
+            st.rerun()
+
+    with st.spinner("Calculando Z-Scores intradía limpios (excluyendo primera media hora)..."):
+        df_z_dia = calcular_zscores_intradia_limpios()
+
+    if df_z_dia.empty:
+        st.warning("Aún no hay suficientes velas intradía posteriores a los primeros 30 minutos de apertura para calcular Z-Scores.")
+    else:
+        # 1. Campana de Gauss Interactiva (con clic / selección directa de punto)
+        st.subheader("🔔 Campana de Gauss del Universo Activo")
+        st.caption("Haz clic sobre cualquier punto en la campana (o pasa el cursor) para ver el Ticker y su Valor Z exacto.")
+
+        z_min_plot = min(-3.8, float(df_z_dia["Zscore"].min()) - 0.3)
+        z_max_plot = max(3.8, float(df_z_dia["Zscore"].max()) + 0.3)
+        x_curva = np.linspace(z_min_plot, z_max_plot, 400)
+        y_curva = (1.0 / np.sqrt(2.0 * np.pi)) * np.exp(-0.5 * (x_curva ** 2))
+
+        fig = go.Figure()
+
+        # Curva teórica de Gauss
+        fig.add_trace(go.Scatter(
+            x=x_curva,
+            y=y_curva,
+            mode="lines",
+            name="Distribución Normal N(0,1)",
+            line=dict(color="#4FC3F7", width=2.5),
+            fill="tozeroy",
+            fillcolor="rgba(79, 195, 247, 0.12)",
+            hoverinfo="skip"
+        ))
+
+        # Líneas guía de desviaciones estándar (-2σ, -1σ, 0, +1σ, +2σ)
+        for z_ref, etiqueta_ref, color_ref in [
+            (-2.0, "-2σ", "rgba(255, 82, 82, 0.55)"),
+            (-1.0, "-1σ", "rgba(255, 193, 7, 0.35)"),
+            (0.0, "μ (0)", "rgba(255, 255, 255, 0.35)"),
+            (1.0, "+1σ", "rgba(255, 193, 7, 0.35)"),
+            (2.0, "+2σ", "rgba(76, 175, 80, 0.55)"),
+        ]:
+            fig.add_vline(
+                x=z_ref,
+                line_dash="dash",
+                line_color=color_ref,
+                annotation_text=etiqueta_ref,
+                annotation_position="top"
+            )
+
+        # Puntos de cada acción colocados exactamente sobre la campana
+        fig.add_trace(go.Scatter(
+            x=df_z_dia["Zscore"],
+            y=df_z_dia["Densidad_Y"],
+            mode="markers",
+            name="Acciones",
+            customdata=np.stack([
+                df_z_dia["Acción"],
+                df_z_dia["Sector"],
+                df_z_dia["Probabilidad Asociada (%)"],
+                df_z_dia["Nombre"]
+            ], axis=-1),
+            marker=dict(
+                size=10,
+                color=df_z_dia["Zscore"],
+                colorscale="RdYlGn",
+                cmin=-2.5,
+                cmax=2.5,
+                line=dict(width=1.2, color="#FFFFFF"),
+                opacity=0.92
+            ),
+            hovertemplate=(
+                "<b>%{customdata[0]}</b> (%{customdata[3]})<br>"
+                "Sector: %{customdata[1]}<br>"
+                "Z-Score: <b>%{x:+.2f}</b><br>"
+                "Probabilidad Asociada: <b>%{customdata[2]:.2f}%</b>"
+                "<extra></extra>"
+            )
+        ))
+
+        fig.update_layout(
+            template="plotly_dark",
+            paper_bgcolor="#0E1117",
+            plot_bgcolor="#131722",
+            height=430,
+            margin=dict(l=20, r=20, t=35, b=20),
+            xaxis_title="Valor Z (Desviaciones Estándar respecto al VWAP limpio post-apertura)",
+            yaxis_title="Densidad de Probabilidad f(Z)",
+            showlegend=False,
+            clickmode="event+select"
+        )
+
+        evento_click = st.plotly_chart(
+            fig,
+            use_container_width=True,
+            on_select="rerun",
+            selection_mode="points",
+            key="gauss_zscores_chart"
+        )
+
+        # Mostrar ficha inmediata si el usuario dio clic en algún punto de la campana
+        puntos_sel = []
+        if evento_click and isinstance(evento_click, dict):
+            puntos_sel = evento_click.get("selection", {}).get("points", [])
+        elif hasattr(evento_click, "selection"):
+            puntos_sel = evento_click.selection.get("points", [])
+
+        if puntos_sel:
+            pt = puntos_sel[0]
+            cd = pt.get("customdata", [])
+            if len(cd) >= 4:
+                st.markdown(f"""
+                <div class="z-detail-card">
+                    <h4 style="margin:0 0 6px 0; color:#4FC3F7;">📍 Acción Seleccionada en la Campana: <b>{cd[0]}</b> — {cd[3]}</h4>
+                    <p style="margin:0; font-size:16px;">
+                        <b>Valor Z:</b> {pt.get('x', 0):+.2f} σ &nbsp;|&nbsp;
+                        <b>Probabilidad Asociada:</b> {cd[2]:.2f}% &nbsp;|&nbsp;
+                        <b>Sector:</b> {cd[1]}
+                    </p>
+                </div>
+                """, unsafe_allow_html=True)
+
+        # 2. Tabla Limpia de Exactamente 4 Columnas
+        st.subheader("📋 Tabla de Zscores del día")
+        tabla_4_cols = df_z_dia[["Acción", "Sector", "Zscore", "Probabilidad Asociada (%)"]].copy()
+        st.dataframe(
+            tabla_4_cols,
+            use_container_width=True,
+            height=550,
+            hide_index=True,
+            column_config={
+                "Acción": st.column_config.TextColumn("Acción", pinned=True),
+                "Sector": st.column_config.TextColumn("Sector"),
+                "Zscore": st.column_config.NumberColumn("Zscore", format="%+.2f"),
+                "Probabilidad Asociada (%)": st.column_config.NumberColumn("Probabilidad Asociada (%)", format="%.2f%%"),
+            }
+        )
 
 with tab_triggers:
     st.header("🚨 Filtro de Capitulación Dinámica (Z-Score)")
