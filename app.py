@@ -256,6 +256,8 @@ with tab_zscores:
             df_z_filtrado = df_z_base_vista[df_z_base_vista["Acción"].isin(tickers_foco)].copy()
         else:
             df_z_filtrado = df_z_base_vista[df_z_base_vista["Sector"].isin(cats_seleccionadas)].copy()
+
+        if df_z_filtrado.empty:
             st.info("Selecciona al menos una categoría o ticker en los filtros superiores.")
         else:
             z_min_plot = min(-3.8, float(df_z_filtrado["Zscore"].min()) - 0.3)
