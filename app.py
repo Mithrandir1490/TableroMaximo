@@ -547,10 +547,18 @@ def calcular_zscores_intradia_limpios():
             z_val = (precio_ult - media_ref) / std_limpia
             prob_acum = normal_cdf(z_val) * 100.0
 
-            # Dirección del Z-Score en los últimos 10 minutos (2 velas de 5m atrás)
+            # Dirección y velocidad del Z-Score en los últimos 10 minutos (2 velas de 5m atrás)
+            delta_z_10m = 0.0
             if len(df_limpio) >= 3:
                 precio_hace_10m = float(df_limpio["Close"].iloc[-3])
                 if vol_sum > 0:
+                    media_hace_10m = float(vwap_limpio.iloc[-3])
+                else:
+                    media_hace_10m = float(df_limpio["Close"].iloc[:-2].astype(float).mean())
+                if pd.notna(media_hace_10m):
+                    z_hace_10m = (precio_hace_10m - media_hace_10m) / std_limpia
+                    delta_z_10m = z_val - z_hace_10m
+
             if delta_z_10m >= 0.50:
                 tendencia_z_10m = "↑↑↑"
             elif delta_z_10m >= 0.25:
