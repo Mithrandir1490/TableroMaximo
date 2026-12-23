@@ -547,10 +547,31 @@ def calcular_zscores_intradia_limpios():
             z_val = (precio_ult - media_ref) / std_limpia
             prob_acum = normal_cdf(z_val) * 100.0
 
+            # Dirección del Z-Score en los últimos 10 minutos (2 velas de 5m atrás)
+            if len(df_limpio) >= 3:
+                precio_hace_10m = float(df_limpio["Close"].iloc[-3])
+                if vol_sum > 0:
+            if delta_z_10m >= 0.50:
+                tendencia_z_10m = "↑↑↑"
+            elif delta_z_10m >= 0.25:
+                tendencia_z_10m = "↑↑"
+            elif delta_z_10m >= 0.10:
+                tendencia_z_10m = "↑"
+            elif delta_z_10m <= -0.50:
+                tendencia_z_10m = "↓↓↓"
+            elif delta_z_10m <= -0.25:
+                tendencia_z_10m = "↓↓"
+            elif delta_z_10m <= -0.10:
+                tendencia_z_10m = "↓"
+            else:
+                tendencia_z_10m = "—"
+
             filas_z.append({
                 "Acción": sym,
                 "Sector": meta_map[sym]["sector"],
                 "Zscore": round(float(z_val), 2),
+                "Tend. Z (10m)": tendencia_z_10m,
+                "ΔZ 10m": round(float(delta_z_10m), 2),
                 "Probabilidad Asociada (%)": round(float(prob_acum), 2),
                 "Densidad_Y": normal_pdf(float(z_val)),
                 "Nombre": meta_map[sym]["nombre"],
@@ -866,7 +887,9 @@ with tab_zscores:
                         sub["Acción"],
                         sub["Sector"],
                         sub["Probabilidad Asociada (%)"],
-                        sub["Nombre"]
+                        sub["Nombre"],
+                        sub["Tend. Z (10m)"],
+                        sub["ΔZ 10m"]
                     ], axis=-1),
                     marker=dict(
                         size=15 if tickers_foco else 10,
@@ -877,7 +900,7 @@ with tab_zscores:
                     hovertemplate=(
                         "<b>%{customdata[0]}</b> (%{customdata[3]})<br>"
                         "Categoría: %{customdata[1]}<br>"
-                        "Z-Score: <b>%{x:+.2f}</b><br>"
+                        "Z-Score: <b>%{x:+.2f}</b> | 10m: <b>%{customdata[4]} (%{customdata[5]:+.2f})</b><br>"
                         "Probabilidad Asociada: <b>%{customdata[2]:.2f}%</b>"
                         "<extra></extra>"
                     )
@@ -908,13 +931,11 @@ with tab_zscores:
             puntos_sel = []
             if evento_click and isinstance(evento_click, dict):
                 puntos_sel = evento_click.get("selection", {}).get("points", [])
-            elif hasattr(evento_click, "selection"):
-                puntos_sel = evento_click.selection.get("points", [])
-            # 2. Tabla de Zscores del día con columnas de comisión IBKR
+            # 2. Tabla de Zscores del día con columnas de comisión IBKR y Tendencia Z (10m)
             st.subheader("📋 Tabla de Zscores del día (con Comisiones IBKR)")
             cols_z_tabla = [
-                "Acción", "Mercado", "Sector", "Zscore", "Probabilidad Asociada (%)",
-                "Acciones_Bala", "Com_RT_Est_USD", "Com_RT_bps"
+                "Acción", "Mercado", "Sector", "Zscore", "Tend. Z (10m)", "ΔZ 10m",
+                "Probabilidad Asociada (%)", "Acciones_Bala", "Com_RT_Est_USD", "Com_RT_bps"
             ]
             tabla_z = df_z_filtrado[cols_z_tabla].copy()
             st.dataframe(
@@ -927,6 +948,8 @@ with tab_zscores:
                     "Mercado": st.column_config.TextColumn("Mercado", width="small"),
                     "Sector": st.column_config.TextColumn("Categoría"),
                     "Zscore": st.column_config.NumberColumn("Zscore", format="%+.2f"),
+                    "Tend. Z (10m)": st.column_config.TextColumn("Tend. Z (10m)", width="small"),
+                    "ΔZ 10m": st.column_config.NumberColumn("ΔZ 10m", format="%+.2f"),
                     "Probabilidad Asociada (%)": st.column_config.NumberColumn("Probabilidad Asociada (%)", format="%.2f%%"),
                     "Acciones_Bala": st.column_config.NumberColumn("Acciones_Bala", format="%d"),
                     "Com_RT_Est_USD": st.column_config.NumberColumn("Com_RT_Est_USD", format="$%.2f"),
